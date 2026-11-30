@@ -79,7 +79,8 @@ load it yourself and brief the steps.
   loops, pushback, two designs argued out, parallel lanes that must agree:
   load the `agent-team` skill and run them as hc agents in herdr.
 - A plan, design or OpenSpec change the user should review: load the
-  `plan-show` skill and open it beside the agent instead of pasting it.
+  `plan-show` skill and open its self-contained HTML presentation in the
+  Herdr browser beside the agent instead of pasting a long plan into chat.
 
 ## Verify
 - Subagent summaries are claims, not evidence: read the produced artifacts

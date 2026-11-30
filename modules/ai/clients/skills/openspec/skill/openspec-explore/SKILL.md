@@ -89,6 +89,9 @@ Depending on what the user brings, you might:
 - Recommend a path (if asked)
 
 **Visualize**
+
+Use small ASCII sketches for quick, conversational exploration. When the user asks to review an idea or plan as a presentation, use the `plan-show` skill to create a self-contained HTML page and open it in the Herdr browser beside the agent. The page belongs in `/tmp/opencode/plans/` and is a disposable view, not an OpenSpec artifact; keep the no-implementation and artifact-confirmation boundaries below intact.
+
 ```
 +------------------------------------------+
 |     Use ASCII diagrams liberally         |
@@ -106,8 +109,7 @@ Depending on what the user brings, you might:
 +------------------------------------------+
 ```
 
-**Draw with plain ASCII only** — borders `+` `-` `|`, arrows `-->` `<--` `^` `v`, markers `*` `x`.
-Unicode diagram glyphs can render at different widths across terminals, fonts, and locales, so padded boxes and aligned tables can drift. Keep every diagram character ASCII.
+For ASCII diagrams, use plain ASCII only — borders `+` `-` `|`, arrows `-->` `<--` `^` `v`, markers `*` `x`. Unicode diagram glyphs can render at different widths across terminals, fonts, and locales, so padded boxes and aligned tables can drift.
 
 **Surface risks and unknowns**
 - Identify what could go wrong

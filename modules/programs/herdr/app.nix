@@ -15,6 +15,23 @@
       let
         cfg = config.hdwlinux.programs.herdr;
         herdrApp = pkgs.hdwlinux.herdr-app;
+        herdrWebBrowser = pkgs.hdwlinux.herdr-web-browser;
+        agentMetadataPlugin = pkgs.runCommand "herdr-agent-metadata-plugin" { } ''
+          mkdir -p "$out"
+          cp ${./app/agent-metadata-plugin.js} "$out/agent-metadata-plugin.js"
+          cp ${./app/agent-metadata-tui.js} "$out/tui.js"
+          printf '%s\n' '${builtins.toJSON {
+            name = "herdr-agent-metadata-plugin";
+            private = true;
+            type = "module";
+          }}' > "$out/package.json"
+        '';
+        browserDesktopMods = pkgs.runCommand "herdr-web-browser-desktop-mods" { } ''
+          mkdir -p "$out"
+          cp -R "${herdrWebBrowser}/share/herdr-web-browser/desktop/." "$out/"
+          substituteInPlace "$out/herdr-web-browser/main.js" \
+            --replace-fail '"__HERDR_BROWSER_BIN__"' '"${lib.getExe herdrWebBrowser}"'
+        '';
 
         jsonFormat = pkgs.formats.json { };
 
@@ -111,6 +128,7 @@
             "ctrl-shift-/" = "app.help";
             "ctrl-shift-?" = "app.help";
             "ctrl-shift-b" = "layout.toggle:sidebar";
+            "cmd-shift-b" = "mod.open:herdr-web-browser";
             "ctrl-shift-n" = "space.new";
             "ctrl-shift-k" = "mod.open:picker";
             "ctrl-shift-p" = "app.palette";
@@ -157,6 +175,9 @@
         # https://github.com/<owner>/<repo>/archive/<rev>.tar.gz tree.
         #
         # What they run, from each repo's own disclosure and a code review:
+        # - herdr-web-browser (MattJColes): Nix-built CLI, with a separate
+        #   Nix Chromium binary and Herdr state profile; cookie import and
+        #   global agent-instruction setup stay disabled.
         # - herdr-app-jj (sebcbi1): jj and git in the space's folder, on
         #   this machine and on connected ones. No network.
         # - herdr-mod-tab-host (gadenbuie): sh -c running the show commands
@@ -210,77 +231,52 @@
             --replace-fail '`''${home}/.herdr/worktrees`' '`''${home}/Projects/workspaces`'
         '';
 
-        # ttt-tabs ships the tab bar's Files/Changes buttons; which appear
-        # comes from the app's shared "workspace.panels" state (set once by
-        # the welcome screen). Ours is the layout's panel stack — Changes
-        # only — so activation rewrites that state to match (below); no
-        # patch to the mod.
-
-        # spaces-jj: the shipped spaces sidebar from the app's own source
-        # (so it tracks the installed version) plus our jj patch —
-        # herdr-app-jj's spaces-icons.patch hand-finished for this app
-        # version; its hunk 1 adds the readTextFile import, its hunk 2
-        # (roots()) has no counterpart here, its hunk 3 is the check()
-        # jj-first insert. See that repo's RECIPE.md. The build fails loudly
-        # when the app's spaces mod changes and the patch needs
-        # regenerating.
-        spacesJjMod =
-          pkgs.runCommand "herdr-spaces-jj"
-            {
-              nativeBuildInputs = [ pkgs.patch ];
-            }
-            ''
-              cp -r ${herdrApp.src}/defaults/mods/spaces $out
-              chmod -R +w $out
-              (cd $out && patch -p1 < ${./app/spaces-jj.patch})
-            '';
-
-        # agents-machines: the shipped agents list, always grouped by machine
-        # first (local, then remote by name), with the shipped space and
-        # priority views nested under each machine. It also names each
-        # agent's tab after the agent's session title (a hand rename wins). Also
-        # from the app's own source; the app restores the shipped "agents"
-        # mod whole on every start, so the patched copy lives under a new
-        # name and the layout points at it.
-        agentsMachinesMod =
-          pkgs.runCommand "herdr-agents-machines"
-            {
-              nativeBuildInputs = [ pkgs.patch ];
-              inherit (herdrApp) version;
-            }
-            ''
-              cp -r ${herdrApp.src}/defaults/mods/agents $out
-              chmod -R +w $out
-              (cd $out && patch -p1 < ${./app/agents-machines.patch})
-              printf '{ "place": "none", "title": "Agents", "cloned_from": { "name": "agents", "version": "%s" } }\n' "$version" > $out/mod.json
-            '';
-
-        # plan-view: a Markdown plan in a pane beside its agent, with mermaid
-        # blocks rendered by mermaid-cli (path baked in: mods exec with the
-        # user's PATH, which needn't have mmdc).
-        planViewMod = pkgs.runCommand "herdr-plan-view" { } ''
-          cp -r ${./app/plan-view} $out
+        # Add the workspace-nav folder action to the pinned context menu.
+        jjMenuMod = pkgs.runCommand "herdr-jj-menu" { nativeBuildInputs = [ pkgs.patch ]; } ''
+          cp -r ${jjSrc}/mods/jj-menu $out
           chmod -R +w $out
-          substituteInPlace $out/main.js --replace-fail '@mmdc@' '${lib.getExe pkgs.mermaid-cli}'
+          (cd $out && patch -p1 < ${./app/jj-menu.patch})
         '';
 
         # Every mod to install: name -> source folder. Fetched from the
         # pinned repos above (jj-workspace with a one-line substitution),
-        # two derived from the app's own shipped mods,
-        # and the scratch terminal (app/scratch) ours.
+        # plus the Nix-managed local mods.
         mods = {
-          agents-machines = agentsMachinesMod;
           herdwatch = "${herdwatchSrc}/mods/herdwatch";
           jj-changes = "${jjSrc}/mods/jj-changes";
-          jj-menu = "${jjSrc}/mods/jj-menu";
+          jj-menu = jjMenuMod;
           jj-status = "${jjSrc}/mods/jj-status";
           jj-workspace = jjWorkspaceMod;
           obsidian = "${obsidianSrc}/mods/obsidian";
-          plan-view = planViewMod;
           scratch = "${./app/scratch}";
-          spaces-jj = spacesJjMod;
           tab-host = "${tabHostSrc}/mods/tab-host";
           ttt-tabs = "${tttSrc}/mods/ttt-tabs";
+          workspace-console = "${./app/workspace-console}";
+          workspace-nav = "${./app/workspace-nav}";
+          workspace-tabs = "${./app/workspace-tabs}";
+          herdr-web-browser = "${browserDesktopMods}/herdr-web-browser";
+          herdr-web-browser-picker = "${browserDesktopMods}/herdr-web-browser-picker";
+          herdr-web-browser-settings = "${browserDesktopMods}/herdr-web-browser-settings";
+          herdr-web-browser-theme = "${browserDesktopMods}/herdr-web-browser-theme";
+          herdr-web-browser-toast = "${browserDesktopMods}/herdr-web-browser-toast";
+        };
+
+        browserConfig = pkgs.writeText "herdr-web-browser-config.toml" ''
+          # This Chromium binary and Herdr-owned profile are separate from user Chrome.
+          chrome_path = "${lib.getExe pkgs.chromium}"
+          install_agents = false
+        '';
+
+        browserProgram = jsonFormat.generate "herdr-web-browser-program.json" {
+          name = "Browser";
+          icon = "mods/herdr-web-browser/icon.svg";
+          tint = true;
+          tile = "#1a73e8";
+          color = "#ffffff";
+          run = [
+            (lib.getExe herdrWebBrowser)
+            "menu-open"
+          ];
         };
 
         # herdr-app owns its config folder: it rewrites files on upgrade and
@@ -307,60 +303,50 @@
             '') mods
           )}
 
+          # The HTML plan workflow replaces the old Markdown-only pane.
+          chmod -R u+w "$app_home/mods/plan-view" 2>/dev/null || true
+          rm -rf "$app_home/mods/plan-view"
+
+          for name in herdr-web-browser herdr-web-browser-picker herdr-web-browser-settings herdr-web-browser-theme herdr-web-browser-toast; do
+            run ${herdrApp}/bin/herdr-app check "$app_home/mods/$name"
+          done
+
           # Remove the old Nix-managed panel so tab-host no longer exposes it.
           chmod -R u+w "$app_home/mods/plannotator" 2>/dev/null || true
           rm -rf "$app_home/mods/plannotator"
 
-          # Our layout ("hdwlinux"): a clone of the shipped main layout —
-          # jj mods, agents grouped by machine, the ttt-tabs + tab-host tab
-          # bar, Changes as the only side panel — ours to keep editing;
-          # activation overwrites the installed copy. The earlier
-          # main-jj.json install of ours is retired.
-          rm -f "$app_home/layouts/main-jj.json"
+          # Install our workspace layout without changing the selected layout.
           run install -Dm644 ${./app/layouts/hdwlinux.json} "$app_home/layouts/hdwlinux.json"
           verboseEcho "herdr-app: installed layout hdwlinux"
 
           run install -Dm644 ${keysFile} "$app_home/keys.json"
           verboseEcho "herdr-app: installed keys.json"
 
+          programs_src="$app_home/programs.json"
+          [ -f "$programs_src" ] || printf '{}' > "$programs_src"
+          programs_next="$programs_src.next"
+          if ${pkgs.jq}/bin/jq --argjson browser "$(cat ${browserProgram})" \
+            '.programs = (.programs // {}) | .programs["herdr-web-browser"] = $browser' \
+            "$programs_src" > "$programs_next"; then
+            run mv "$programs_next" "$programs_src"
+            verboseEcho "herdr-app: registered Browser in programs.json"
+          else
+            rm -f "$programs_next"
+            errorEcho "herdr-app: could not register Browser in programs.json"
+            exit 1
+          fi
+
           if [ ! -e "$app_home/obsidian.json" ]; then
             run install -Dm644 ${obsidianConfig} "$app_home/obsidian.json"
             verboseEcho "herdr-app: installed obsidian.json"
           fi
 
-          # hdwlinux is the default layout: activation moves to it from any
-          # shipped layout (main, terminals, win98 — the app restores those
-          # on every start and offers no way to hide them from the switcher)
-          # or from a fresh home with nothing chosen yet. Anything else in
-          # layouts/ is a personal layout — a deliberate choice — and is
-          # left alone.
-          shown="$(${pkgs.jq}/bin/jq -r '.layout // empty' "$app_home/shared.json" 2>/dev/null || true)"
-          case "$shown" in
-            "" | main | terminals | win98 | main-jj)
-              if ! run ${herdrApp}/bin/herdr-app do layout.switch '{"name":"hdwlinux"}'; then
-                errorEcho "herdr-app: could not switch layouts (is the app running?); run: herdr-app do layout.switch '{\"name\":\"hdwlinux\"}'"
-              fi
-              ;;
-          esac
-
-          # Panel buttons are welcome-time state in shared.json; ours is the
-          # layout's panel stack: Changes only. Rewritten last so a running
-          # app's layout save cannot immediately clobber it — but a running
-          # app may still overwrite shared state until it restarts, so
-          # restart herdr-app after activating. Activation re-asserts.
-          shared_src="$app_home/shared.json"
-          [ -f "$shared_src" ] || printf '{}' > "$shared_src"
-          shared_next="$app_home/shared.json.next"
-          if ${pkgs.jq}/bin/jq '.["workspace.panels"] = ["changes"]' "$shared_src" > "$shared_next"; then
-            run mv "$shared_next" "$shared_src"
-            verboseEcho "herdr-app: set workspace.panels to changes"
-          else
-            rm -f "$shared_next"
-            errorEcho "herdr-app: could not set workspace.panels in shared.json"
-          fi
         '';
       in
       {
+        # Herdr owns its TUI adapter; removing this module drops the plugin reference too.
+        programs.opencode.cli.plugins = [ { package = "${agentMetadataPlugin}"; } ];
+
         # The compositor scratch workspaces launch herdr-app through the
         # desktop apps abstraction (app-herdr); super+t keeps app-terminal —
         # ghostty — as the standalone terminal.
@@ -369,20 +355,26 @@
           desktopName = "herdr-app.desktop";
         };
 
+        home.file.".config/herdr/plugins/config/herdr-web-browser/config.toml".source = browserConfig;
+
         home.packages = [
           herdrApp
-          # Opens a Markdown plan in a plan-view pane beside the focused pane.
+          herdrWebBrowser
+          # Opens a self-contained HTML plan in the Herdr browser beside the agent.
           (pkgs.writeShellApplication {
             name = "plan-show";
             runtimeInputs = [
-              herdrApp
-              pkgs.jq
+              herdrWebBrowser
+              pkgs.coreutils
             ];
             text = ''
-              [ $# -eq 1 ] || { echo "usage: plan-show <plan.md>" >&2; exit 2; }
+              [ $# -eq 1 ] || { echo "usage: plan-show <plan.html>" >&2; exit 2; }
               file=$(realpath -e "$1")
-              herdr-app "do" pane.split --direction right --mod plan-view \
-                --props "$(jq -nc --arg f "$file" '{file: $f}')"
+              case "$file" in
+                *.html|*.htm) ;;
+                *) echo "plan-show: expected an HTML file, got $file" >&2; exit 2 ;;
+              esac
+              herdr-web-browser open "$file" --show
             '';
           })
         ];

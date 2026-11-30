@@ -1,0 +1,24 @@
+--- a/main.js
++++ b/main.js
+@@ -72,4 +72,5 @@ function items(p, git) {
+       return [
+         ["Rename", "space.rename", { id: tg.id }],
++        ...(tg.moveToFolder ? [["Move to folder…", "folder-move", { spaceId: tg.id }]] : []),
+         ...(git?.startsWith("jj") ? [["New jj workspace", "jj-workspace", { space: tg.id, action: "new" }], ["Open jj workspace", "jj-workspace", { space: tg.id, action: "open" }]] : []),
+         ...(git === "jj-linked" ? [["Remove jj workspace", "jj-workspace", { space: tg.id, action: "remove" }]] : []),
+@@ -94,4 +95,4 @@ function menuIcon(command) {
+ function menuIcon(command) {
+-  const name = command.endsWith(".close") ? "x" : command.endsWith(".rename") ? "square-pen" : command.endsWith(".new") ? "plus" : command === "worktree" || command === "jj-workspace" ? "git-branch" : command === "app.help" ? "terminal" : command === "app.theme" ? "settings" : command === "pane.split" ? "panel-right" : command === "pane.zoom" ? "square" : "terminal";
++  const name = command.endsWith(".close") ? "x" : command.endsWith(".rename") ? "square-pen" : command.endsWith(".new") ? "plus" : command === "worktree" || command === "jj-workspace" ? "git-branch" : command === "folder-move" ? "folder" : command === "app.help" ? "terminal" : command === "app.theme" ? "settings" : command === "pane.split" ? "panel-right" : command === "pane.zoom" ? "square" : "terminal";
+   return `mods/workspace-chrome/${name}.svg`;
+ }
+@@ -123,8 +124,9 @@ export default class Menu extends View {
+     const it = items(props(), this.git)[i];
+     if (!it) return;
+     closeOverlay(props()?.overlay);
+-    if (it[1] === "jj-workspace") openOverlay({ mod: "jj-workspace", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
++    if (it[1] === "folder-move") openOverlay({ mod: "workspace-nav", kind: "dialog", width: 360, height: 360, props: { folderDialog: "move", spaceId: it[2].spaceId } });
++    else if (it[1] === "jj-workspace") openOverlay({ mod: "jj-workspace", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
+     else if (it[1] === "worktree") openOverlay({ mod: "worktree", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
+     else run(it[1], it[2]);
+   }

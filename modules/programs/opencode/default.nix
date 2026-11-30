@@ -205,13 +205,17 @@
           if mcpSecretNames == [ ] then
             pkgs.opencode
           else
-            wrap.package {
+            (wrap.package {
               package = pkgs.opencode;
               name = "opencode";
               # Load materialized MCP secrets from disk so OpenCode does not
               # resolve 1Password-backed values on every launch.
               preHook = mcpSecretLoads;
-            };
+            }).overrideAttrs
+              (_: {
+                # Home Manager uses these to recognize OpenCode 2 for cli.json.
+                inherit (pkgs.opencode) pname version;
+              });
 
       in
       {
@@ -221,26 +225,23 @@
           file = { };
         });
         # Keep terminal-only preferences in OpenCode's separate CLI config.
+        # Herdr's module adds CLI plugins through the same option, so keep one
+        # Home Manager owner for cli.json instead of defining it via xdg.configFile.
+        programs.opencode.cli = {
+          animations = true;
+          diffs.wrap = "word";
+          session = {
+            sidebar = "auto";
+            scrollbar = false;
+            thinking = "hide";
+          };
+          # No session tabs: herdr's multiplexer owns the panes.
+          tabs.mode = "off";
+          terminal.copy = "manual";
+          theme.name = "opencode";
+        };
+
         xdg.configFile = lib.mkMerge [
-          {
-            "opencode/cli.json" = {
-              force = true;
-              text = builtins.toJSON {
-                "$schema" = "https://opencode.ai/v2/cli.json";
-                animations = true;
-                diffs.wrap = "word";
-                session = {
-                  sidebar = "auto";
-                  scrollbar = false;
-                  thinking = "hide";
-                };
-                # No session tabs: herdr's multiplexer owns the panes.
-                tabs.mode = "off";
-                terminal.copy = "manual";
-                theme.name = "opencode";
-              };
-            };
-          }
           (lib.mapAttrs' (
             name: command: lib.nameValuePair "opencode/prompts/commands/${name}.md" { source = command.prompt; }
           ) config.hdwlinux.ai.clients.commands)

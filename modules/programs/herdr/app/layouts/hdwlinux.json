@@ -29,18 +29,7 @@
               "id": "spaces",
               "type": "block",
               "content": {
-                "mod": "spaces-jj"
-              },
-              "size": {
-                "weight": 1
-              },
-              "min": 90
-            },
-            {
-              "id": "agents",
-              "type": "block",
-              "content": {
-                "mod": "agents-machines"
+                "mod": "workspace-nav"
               },
               "size": {
                 "weight": 1
@@ -76,7 +65,7 @@
       "type": "column",
       "children": [
         {
-          "id": "tabhost-tab-bar",
+          "id": "tab-bar",
           "type": "row",
           "resizable": false,
           "children": [
@@ -84,23 +73,7 @@
               "id": "tabs",
               "type": "block",
               "content": {
-                "mod": "ttt-tabs"
-              },
-              "window_drag": true
-            },
-            {
-              "id": "tabhost-buttons",
-              "type": "block",
-              "content": {
-                "mod": "tab-host",
-                "props": {
-                  "stack": "panel-body",
-                  "panel": "panel",
-                  "buttons": true
-                }
-              },
-              "size": {
-                "px": 90
+                "mod": "workspace-tabs"
               },
               "window_drag": true
             }
@@ -143,30 +116,17 @@
               }
             },
             {
-              "id": "panel",
-              "type": "column",
-              "children": [
-                {
-                  "id": "panel-body",
-                  "type": "stack",
-                  "children": [
-                    {
-                      "id": "changes",
-                      "type": "block",
-                      "content": {
-                        "mod": "jj-changes"
-                      }
-                    }
-                  ],
-                  "active": "changes"
-                }
-              ],
+              "id": "workspace-console",
+              "type": "block",
+              "content": {
+                "mod": "workspace-console"
+              },
               "size": {
                 "px": 368
               },
               "min": 280,
               "max": 900,
-              "hidden": true
+              "hidden": false
             }
           ],
           "padding": 8,

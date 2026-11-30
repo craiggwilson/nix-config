@@ -17,6 +17,7 @@ bun.lock
 package-lock.json
 pnpm-lock.yaml
 yarn.lock
+gpui-kit.d.ts
 
 # Editor and IDE
 *.swp

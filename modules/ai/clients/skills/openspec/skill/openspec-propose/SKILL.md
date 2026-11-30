@@ -149,11 +149,14 @@ In both branches, never create the root as a side effect: do not run `openspec i
 
 **Output**
 
-After completing all artifacts, summarize:
+After completing all artifacts, use the `plan-show` skill to make a review-ready HTML presentation from the change's `proposal.md` and, when useful, `design.md`, then open it in the Herdr browser beside the agent. Keep the OpenSpec artifacts canonical and unchanged; the HTML is a temporary view, not another change artifact. If the browser workflow is unavailable, report that and continue with the normal summary rather than opening the system browser.
+
+Then summarize:
 - Change name and location
 - List of artifacts created with brief descriptions, plus any conditional artifact you skipped and why
 - What's ready: "All artifacts needed for implementation are ready."
 - Prompt: "The artifacts are ready for review. When you are ready, use the `openspec-apply-change` skill or ask me to apply this change."
+- The path of the HTML presentation and that it is open in the Herdr browser.
 
 **Artifact Creation Guidelines**
 
