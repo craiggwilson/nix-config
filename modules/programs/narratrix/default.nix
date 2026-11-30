@@ -1,6 +1,9 @@
 {
   config.substrate.modules.programs.narratrix = {
-    tags = [ "desktop" ];
+    tags = [
+      "profile:gaming"
+      "desktop"
+    ];
 
     homeManager =
       { pkgs, ... }:
