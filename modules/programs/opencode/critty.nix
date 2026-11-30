@@ -11,11 +11,9 @@
       {
         home.packages = [ pkgs.hdwlinux.critty ];
 
-        # Critty's OpenCode command opens its review TUI in a Herdr tab when
-        # launched from a Herdr terminal. Its installer preserves changed files
-        # unless --force is requested.
+        # Install Critty's OpenCode command and supporting skills.
         home.activation.crittyOpenCode = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          run ${lib.getExe pkgs.hdwlinux.critty} install --user opencode
+          run ${lib.getExe pkgs.hdwlinux.critty} install --user opencode --force
         '';
       };
   };
