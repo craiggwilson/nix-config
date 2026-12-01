@@ -112,6 +112,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    skillshare = {
+      url = "github:runkids/skillshare";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     spicetify-nix = {
       url = "github:Gerg-L/spicetify-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -201,6 +206,9 @@
 
           # Rust overlay for rust-bin
           inputs.rust-overlay.overlays.default
+
+          # Skillshare — exposes pkgs.skillshare
+          inputs.skillshare.overlays.default
 
           # Janrupf stable-diffusion-webui — exposes pkgs.stable-diffusion-webui.{forge,comfy}
           inputs.stable-diffusion-webui-nix.overlays.default

@@ -33,3 +33,6 @@ Thumbs.db
 panix.yml
 panix.*.log
 out.log
+
+# skillshare machine-local metadata (inside the vendored-skills dir)
+modules/ai/clients/skills/skillshare/.metadata.json

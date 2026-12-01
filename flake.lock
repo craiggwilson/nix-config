@@ -1004,6 +1004,7 @@
         "openspec": "openspec",
         "panix": "panix",
         "rust-overlay": "rust-overlay_2",
+        "skillshare": "skillshare",
         "spicetify-nix": "spicetify-nix",
         "stable-diffusion-webui-nix": "stable-diffusion-webui-nix",
         "substrate": "substrate",
@@ -1048,6 +1049,26 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "skillshare": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796145165,
+        "narHash": "sha256-h2bXBA3BmdjAnp7IJTm99fA3Q8J6m6WdNyU/hW4+rmY=",
+        "owner": "runkids",
+        "repo": "skillshare",
+        "rev": "aae7f4b7852805a407e1e1671fc842a51bf8d023",
+        "type": "github"
+      },
+      "original": {
+        "owner": "runkids",
+        "repo": "skillshare",
         "type": "github"
       }
     },
