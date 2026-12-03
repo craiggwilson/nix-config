@@ -8,6 +8,8 @@
           X11Forwarding = false;
           PasswordAuthentication = false;
           KbdInteractiveAuthentication = false;
+          # PQ-first KEX; '^' prepends so default fallbacks stay for legacy clients
+          KexAlgorithms = [ "^mlkem768x25519-sha256" ];
         };
       };
     };

@@ -32,6 +32,8 @@
                   AddKeysToAgent = "yes";
                   Compression = true;
                   ForwardAgent = false;
+                  # Prepend the PQ hybrid KEX; '^' keeps all default fallbacks
+                  KexAlgorithms = "^mlkem768x25519-sha256";
                   ServerAliveInterval = 0;
                   ServerAliveCountMax = 3;
                   HashKnownHosts = false;

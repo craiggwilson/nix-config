@@ -28,15 +28,20 @@
         };
       in
       {
-        hdwlinux.security.ssh.settings = lib.listToAttrs (
-          map (machine: {
-            name = machine.hostname;
-            value = {
-              HostName = "${machine.hostname}.${domain}";
-              User = machine.user;
-            };
-          }) (lib.filter (machine: machine.hostname != host) (map parseMachine machines))
-        );
+        hdwlinux.security.ssh.settings =
+          (lib.listToAttrs (
+            map (machine: {
+              name = machine.hostname;
+              value = {
+                HostName = "${machine.hostname}.${domain}";
+                User = machine.user;
+              };
+            }) (lib.filter (machine: machine.hostname != host) (map parseMachine machines))
+          ))
+          // {
+            # DSM's OpenSSH offers no PQ key exchange; documented LAN-only risk exception
+            "Match host synology*.${domain}".WarnWeakCrypto = "no-pq-kex";
+          };
       };
   };
 }
