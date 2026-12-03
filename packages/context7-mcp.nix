@@ -2,14 +2,14 @@
   substrate.packages.context7-mcp =
     { lib, pkgs, ... }:
     let
-      version = "4.0.0";
-      rev = "8276a7c35f3d169917c3c2595fdf148673a0f6ec";
+      version = "4.9.3";
+      rev = "4ee27f090c0a94546438fc4d38555e882ec8c49f";
 
       src = pkgs.fetchFromGitHub {
         owner = "upstash";
         repo = "context7";
         inherit rev;
-        hash = "sha256-NXRaL/GpTxnju7P1MIc+6AxQIe2I8LexRxwB/+lUw6g=";
+        hash = "sha256-AZkuEskYyEnL+e4wRB3ThWWlhYyLwLAoRuIaSRjI/s8=";
       };
 
       # Fixed-output derivation for dependencies.
@@ -36,7 +36,7 @@
           cp pnpm-lock.yaml package.json $out/
         '';
 
-        outputHash = "sha256-CMEn3rZMqRhY+5Y93DTqRIMzQ2WA+vDSqDNTNaEpPq0=";
+        outputHash = "sha256-j6EF36Df4AU8sC7X+KJVq8J2RGqVwIf1oDGqTg2fRUI=";
         outputHashAlgo = "sha256";
         outputHashMode = "recursive";
       };
@@ -87,6 +87,10 @@
         cp -r packages/mcp/node_modules $out/lib/context7-mcp/packages/mcp/node_modules
         cp -r packages/mcp/dist $out/lib/context7-mcp/packages/mcp/dist
         cp packages/mcp/package.json $out/lib/context7-mcp/packages/mcp/package.json
+
+        # Drop dangling symlinks produced by bun's install (e.g. optional-package
+        # bins for platform packages not installed here); harmless leftovers.
+        find $out -type l ! -exec test -e {} \; -delete 2>/dev/null || true
 
         chmod +x $out/lib/context7-mcp/packages/mcp/dist/index.js
 

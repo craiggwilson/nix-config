@@ -7,14 +7,14 @@
       src = pkgs.fetchFromGitHub {
         owner = "evergreen-ci";
         repo = "evergreen";
-        rev = "4a0f3eb2b6fb04354a32a25e649b28cd57b9c220";
-        sha256 = "sha256-9BHt0gkFeDk3rTwKybDd17dsdH/WyIquWkg7qSLFF/8=";
+        rev = "1468bc8fecc80d8345bcf8c5032513e244a779ef";
+        sha256 = "sha256-wbvjZvEhcM66388aFcIOSg+EI3LKqIADbP6hghairFc=";
       };
 
       subPackages = [ "cmd/evergreen" ];
 
       proxyVendor = true;
-      vendorHash = "sha256-3Bty8mJD+/HVlNibrcEjtswZnH4sqf4NQjpt3np6j6k=";
+      vendorHash = "sha256-8LsEVYPaO9PcCGdKm9phIZUXU6kxYqhRY8ukhHUiLaU=";
 
       meta = {
         mainProgram = "evergreen";

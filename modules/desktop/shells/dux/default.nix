@@ -63,40 +63,40 @@
           owner = "Conava";
           repo = "dux-plugins";
           path = "Cast";
-          rev = "9763ee8c8d97d1731f57e886f91ce306f495cd67";
-          hash = "sha256-zlzR2G2cW+VLE2ONzP59zWZFVAkYaYBgP416U3GgVSM=";
+          rev = "03540fae531fe5796455aa41b6c196a0a448eb87";
+          hash = "sha256-TDqUVpnyil/K1ivdHsgt2nl2EAF+7iY71LbTB2yuvX0=";
         };
         dankKDEConnectSrc = mkPlugin {
           owner = "duxlabs-dev";
           repo = "dux-plugins";
           path = "DankKDEConnect";
-          rev = "e06aa40b1cb2b9ce50d3ee75f2874af05ae1763f";
-          hash = "sha256-ksqeIRE5dZrbCXPr1p35aJd0ZLLEV926Tv8cJDtaPok=";
+          rev = "f1a7714d97cca1da09d08ab488499a8d8a23794c";
+          hash = "sha256-xdrjkkaByuyUFypgMLKdKs+9y0RdzqI1JTeUnx1lqp4=";
         };
         dankscaleSrc = mkPlugin {
           owner = "dwright134";
           repo = "dms-dankscale";
-          rev = "fb21277e45a2c77eeb53de48a2008f07ea6892aa";
-          hash = "sha256-YyFdgds1XBBVo4RYJTpK6z/U35vyEV01vYFoyTNM98M=";
+          rev = "d3f09cd4088809a9f28b016742befea2c1e1a8cc";
+          hash = "sha256-2Jete3XOw0a8w2h+KE6cK4zTZPkNSeSHeOJ2MFJIi3o=";
         };
         homeAssistantMonitorSrc = mkPlugin {
           owner = "xxyangyoulin";
           repo = "dms-plugin-hass";
-          rev = "f76224ead8de03b94fff5f4f1821fdd1279acb85";
-          hash = "sha256-yyg1IkumcjyMxJ1aBR3/rnnxIrBpWDOR/pNKfeQ9wYg=";
+          rev = "0bd2f4cd96654d47686daa56d7edb71724b34164";
+          hash = "sha256-sWxr/oM1XvvmUVzHLwhy7d4q+qXBKdvZ1Ccbs3gWgcA=";
         };
         quickCaptureSrc = mkPlugin {
           owner = "hthienloc";
           repo = "dms-plugins";
           path = "quickCapture";
-          rev = "b7ec1d6cd0fa1d42cab7c2f5996305c34897275c";
-          hash = "sha256-KTp5FB/QFIvbsVX00aQSO5/DGv5qeFzClbj63p4qUUg=";
+          rev = "3575e11e9ba494548b901c11b999a1f3f5718996";
+          hash = "sha256-InkZFdVnNB8Jg5KXPnml9PJmlMYUPBnB4FrnkKMkMWk=";
         };
         warpToggleSrc = mkPlugin {
           owner = "ahmed-mekky";
           repo = "dms-warp-toggle";
-          rev = "3bee1e952c626071167c4e0aedad6241f7f624e0";
-          hash = "sha256-SgUWuMG5bDuFbdXvWmSUfgOyiq2kX/6iovUIWITDxsE=";
+          rev = "ba966c2e05999e8044019119c56169929db5f6ff";
+          hash = "sha256-iUxNAG+jaBmMUILCyaqc4gOZ5iW9f4KGNdYaqvLHP8E=";
         };
         dms = wrap.package {
           package = dmsPrivacyPatched;

@@ -42,7 +42,7 @@
     };
 
     dux-shell = {
-      url = "github:duxlabs-dev/dux-shell/v2.1.1";
+      url = "github:duxlabs-dev/dux-shell/v2.1.2";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

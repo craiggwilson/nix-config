@@ -3,13 +3,13 @@
     { lib, pkgs, ... }:
     pkgs.buildGoModule {
       pname = "cast-helper";
-      version = "0.2.0";
+      version = "0.2.1";
 
       src = pkgs.fetchFromGitHub {
         owner = "Conava";
         repo = "dux-cast";
-        rev = "v0.2.0";
-        hash = "sha256-39pZjbktT/mFBesS089QnW01qefsQQAE4iHJb4wMeDg=";
+        rev = "cfcf3c899ad520b205081b01ebd8c268aba3fc1d";
+        hash = "sha256-kzW6+kjkoSUq1tMTnmg8iHSZpd1kxJYYA0+FjROh0EA=";
       };
 
       vendorHash = "sha256-JdnJBwV2DHo/1EZ5v6bxC1JK/5PUIZeRmjroMnZrQoQ=";

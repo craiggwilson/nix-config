@@ -3,16 +3,16 @@
     { lib, pkgs, ... }:
     pkgs.rustPlatform.buildRustPackage (finalAttrs: {
       pname = "herdr-web-browser";
-      version = "1.6.0";
+      version = "1.6.2";
 
       src = pkgs.fetchFromGitHub {
         owner = "MattJColes";
         repo = "herdr-web-browser";
-        rev = "3576c6ceed5806a6af4ae6179e29ef6519653064";
-        hash = "sha256-YZjxm6Ei40jkrUiZIOB4+8h5d8hAMjdGXwSgVHdWcMY=";
+        rev = "b417e0b7e03cf0a80a52f25740d8bc5a8605cf8b";
+        hash = "sha256-Q0cew7QyczngEKPPC1jW9Z9p2o6j3jvqA2SYXudO/vs=";
       };
 
-      cargoHash = "sha256-d6S8EGXrXXVYqZ8gcwKpWnZ2PrBIStjuDZZPbqiUaPA=";
+      cargoHash = "sha256-pDRqsMOQtuU72J0xeMdVzSpPSaF2a/3lKcvYAk3AJkQ=";
       nativeBuildInputs = [ pkgs.makeWrapper ];
 
       postInstall = ''

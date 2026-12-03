@@ -211,14 +211,14 @@
         herdwatchSrc = pkgs.fetchFromGitHub {
           owner = "bryan-duarte";
           repo = "herdwatch";
-          rev = "24cf0a34916410087372d0c847123a859a047795";
-          hash = "sha256-FdR83Xy1FNSdGg9vVPsZShZGFeo2drpfHAnJ1/1Sp3M=";
+          rev = "55730af1513f235f1abb37d7d2d5c8222f3dd16c";
+          hash = "sha256-Zod8rNZuOKdRQFWyQEQhRmjtj0s86q7MNeBQTUjkcfE=";
         };
         obsidianSrc = pkgs.fetchFromGitHub {
           owner = "cunderw";
           repo = "herdr-obsidian";
-          rev = "72e4018e83049b1ae38ac66472e21d69ba8fa7db";
-          hash = "sha256-xme4o3BdyD3n4U/eqDQEMGdCDBgbkhW+i6lkEmp5GeI=";
+          rev = "099878139ed7179180022214616d2ab59df52db0";
+          hash = "sha256-wc4wkiCoLo4rehs3RW6Dr30I7k7bIzT1VaHxZnd6v0U=";
         };
 
         # jj-workspace: workspaces land in ~/Projects/workspaces/<repo>/<name>

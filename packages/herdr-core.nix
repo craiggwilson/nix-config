@@ -17,7 +17,7 @@
       in
       {
         pname = "herdr-core";
-        version = "0.1.21";
+        version = "0.1.23";
 
         # ghostty-vt compiles libghostty-vt from the vendored Ghostty submodule
         # with Zig 0.16 (crates/ghostty-vt/build.rs), so submodules must ship
@@ -27,10 +27,10 @@
           repo = "herdr-core";
           tag = "v${finalAttrs.version}";
           fetchSubmodules = true;
-          hash = "sha256-sKO8RNlz8lEc0ZUED/VKqIxPmzGxEfMMJjj9V0H0CM4=";
+          hash = "sha256-WIVxDba9IIr4sjIxJLrMcz2fAwVrvG6BWJgsSL6vJnM=";
         };
 
-        cargoHash = "sha256-KYWc0WORF6BNDhRcihn+tn0UqD1dF2pmR4irdsUcz7E=";
+        cargoHash = "sha256-vZqzquKU41j3NeEGdzJc/EvTSaz/JDXiHFRlQ9nE0Ls=";
 
         # build.rs locates zig through the ZIG env var. Passing the absolute
         # path keeps zig out of nativeBuildInputs, because nixpkgs' zig setup

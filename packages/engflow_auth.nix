@@ -10,8 +10,8 @@
 
       src = builtins.fetchGit {
         url = "ssh://git@github.com/EngFlow/auth.git";
-        ref = "v0.0.14";
-        rev = "394a6159959cf83a24dd735e5d06b3b4c728da0e";
+        ref = "v0.0.15";
+        rev = "adfaa177db400dfc2f686800e653bfa488545a4b";
       };
 
       vendorHash = "sha256-lub4IVkSLhy5qkxgjINKb+Xmq8SYPxJaHa3acukPwNE=";

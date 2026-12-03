@@ -17,7 +17,7 @@
       in
       {
         pname = "herdr-app";
-        version = "0.1.15";
+        version = "0.1.20";
 
         # ghostty-sys compiles libghostty-vt from the vendored Ghostty
         # submodule with Zig 0.16 (crates/ghostty-sys/build.rs), so submodules
@@ -27,10 +27,10 @@
           repo = "herdr-app";
           tag = "v${finalAttrs.version}";
           fetchSubmodules = true;
-          hash = "sha256-CNktD+tQrMMN4vpzFPZkZWnwDalaTkUV0A2UiLVeO3E=";
+          hash = "sha256-8W9n2DqsIWNDKSKEl9UyW1g81nLw/O4UgGqODqffLk0=";
         };
 
-        cargoHash = "sha256-usCdairGam65XVKtb1jJpRC0tNXnoafAnMFQjPgvgqQ=";
+        cargoHash = "sha256-ppyJ74xOUZKgyooWfIycTFKfdXcWMFebrvklCYjLw3I=";
 
         # gpui (Zed's UI framework) system-library set, following the nixpkgs
         # zed recipe.

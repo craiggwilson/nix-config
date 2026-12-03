@@ -1,19 +1,19 @@
 { pkgs, ... }:
 pkgs.stdenvNoCC.mkDerivation {
   pname = "obsidian-excalidraw-plugin";
-  version = "2.29.1";
+  version = "2.29.4";
 
   src = pkgs.fetchurl {
-    url = "https://github.com/zsviczian/obsidian-excalidraw-plugin/releases/download/2.29.1/main.js";
-    hash = "sha256-dbBzIp9DqBdFU3gy3fVPe6YsSxZU0uaQEeHJbobNsUk=";
+    url = "https://github.com/zsviczian/obsidian-excalidraw-plugin/releases/download/2.29.4/main.js";
+    hash = "sha256-3MA82YfQOLQI4ofDh8ASh0AGyJ8ZTPgiEYhCpz+qDdU=";
   };
   manifest = pkgs.fetchurl {
-    url = "https://github.com/zsviczian/obsidian-excalidraw-plugin/releases/download/2.29.1/manifest.json";
-    hash = "sha256-Zf8lop2SDhCpByLS9YhqKrG4MjPK5kJMqnUOz6rK1C8=";
+    url = "https://github.com/zsviczian/obsidian-excalidraw-plugin/releases/download/2.29.4/manifest.json";
+    hash = "sha256-6jVScaYkIGYw4RYKqUc2X9ELB8+wMGC6OHUvOiPlQWE=";
   };
   css = pkgs.fetchurl {
-    url = "https://github.com/zsviczian/obsidian-excalidraw-plugin/releases/download/2.29.1/styles.css";
-    hash = "sha256-x0PWSvHVF86cS/BWLs1cFRwhxNVDHdmVs/B/nMxxxnw=";
+    url = "https://github.com/zsviczian/obsidian-excalidraw-plugin/releases/download/2.29.4/styles.css";
+    hash = "sha256-UBPtRTUMwDYHY1Jl8TNelvKKc87Jn70Ye9Gn2fe/Yho=";
   };
 
   unpackPhase = "true";

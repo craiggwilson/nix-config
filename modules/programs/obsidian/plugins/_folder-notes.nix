@@ -1,19 +1,19 @@
 { pkgs, ... }:
 pkgs.stdenvNoCC.mkDerivation {
   pname = "obsidian-folder-notes";
-  version = "1.8.26";
+  version = "1.8.28";
 
   src = pkgs.fetchurl {
-    url = "https://github.com/LostPaul/obsidian-folder-notes/releases/download/1.8.26/main.js";
-    hash = "sha256-g9e5GBmrrDliY0nBsgrvJQOny0M5M01SEVZQrsARohY=";
+    url = "https://github.com/LostPaul/obsidian-folder-notes/releases/download/1.8.28/main.js";
+    hash = "sha256-M2xh+ZrKGcw48/reyWOLvJykgqeMdYKFz+6Nyf8OsyY=";
   };
   manifest = pkgs.fetchurl {
-    url = "https://github.com/LostPaul/obsidian-folder-notes/releases/download/1.8.26/manifest.json";
-    hash = "sha256-1ocEy3h/toej1iYad+k9OclAnvHatON7/Gem+WtJNTY=";
+    url = "https://github.com/LostPaul/obsidian-folder-notes/releases/download/1.8.28/manifest.json";
+    hash = "sha256-UBTOqXeLy4n4wHsrtMW+sH3NGdUswIIqx289TJZQTIk=";
   };
   css = pkgs.fetchurl {
-    url = "https://github.com/LostPaul/obsidian-folder-notes/releases/download/1.8.26/styles.css";
-    hash = "sha256-xzZzKIDHc3ow9xPVSW82YSpPZMzpa6sDFTl84UuXX2s=";
+    url = "https://github.com/LostPaul/obsidian-folder-notes/releases/download/1.8.28/styles.css";
+    hash = "sha256-YpDT8fD0nRzRmewnUz0d+sHZpm3udxgD9yn63VBTI2k=";
   };
 
   unpackPhase = "true";

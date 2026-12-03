@@ -45,14 +45,14 @@
     in
     python3Packages.buildPythonApplication rec {
       pname = "mcp-atlassian";
-      version = "0.23.1";
+      version = "0.24.8";
       pyproject = true;
 
       src = pkgs.fetchFromGitHub {
         owner = "sooperset";
         repo = "mcp-atlassian";
         rev = "v${version}";
-        sha256 = "sha256-zbBsEBEfSvsS7dTbbvx2HG2GQhxGtvwVpYf4JPZVCKw=";
+        sha256 = "sha256-Ys4suJh9mZ+ezLp2n8tWwb9zFKqb/FKxey5sH9xFPbI=";
       };
 
       build-system = [

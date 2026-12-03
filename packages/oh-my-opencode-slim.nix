@@ -3,14 +3,14 @@
     { lib, pkgs, ... }:
     let
       pname = "oh-my-opencode-slim";
-      rev = "d667451c304b5049b5c4b1c1e5498e851e94fce2";
+      rev = "6123b1c7819ad70e629a1a9926b23c65a8e7f846";
       version = "3.0.7-unstable-${lib.substring 0 7 rev}";
 
       src = pkgs.fetchFromGitHub {
         owner = "alvinunreal";
         repo = "oh-my-opencode-slim";
         inherit rev;
-        hash = "sha256-uh9v1/lSi8WOxSezGR6bOGUJoLWQhG5DWRkLcjXRtWg=";
+        hash = "sha256-njNm7dp2G23rZRIy8thNLOlA112OHDq0LWL0+cudbvY=";
       };
 
       # Keep the network-dependent installs in a fixed-output derivation. The
@@ -45,7 +45,7 @@
         outputHashMode = "recursive";
         outputHashAlgo = "sha256";
         # Re-pin when the nixpkgs Bun version changes its node_modules layout.
-        outputHash = "sha256-7GlQMCY1WkEX8wiyXFtLFrVkn9vchud7Q82gDwq8Alg=";
+        outputHash = "sha256-PZvz04DE1a1nYpS7B1fEhQD22zpkGuixB/2I1OC2TqQ=";
       };
     in
     pkgs.stdenvNoCC.mkDerivation {

@@ -19,11 +19,11 @@
         # mainline llama.cpp; our nixpkgs pin predates Inkling 2 support.
         package = pkgs.stdenv.mkDerivation {
           pname = "llama-cpp";
-          version = "b12649-mix-c7059d6";
+          version = "b12858-mix-86f7dbf";
 
           src = pkgs.fetchurl {
-            url = "https://github.com/unslothai/llama.cpp/releases/download/b12649-mix-c7059d6/app-b12649-mix-c7059d6-linux-arm64-cuda13-portable.tar.gz";
-            sha256 = "641f0e7ec5dd82d2654947a77fb0d29c089f13fb60420e3b5e540306df7dcfff";
+            url = "https://github.com/unslothai/llama.cpp/releases/download/b12858-mix-86f7dbf/app-b12858-mix-86f7dbf-linux-arm64-cuda13-portable.tar.gz";
+            sha256 = "9232799a79d06be189997b9f23fd368f8bb5a1673e7625ecd5fde66087aecb53";
           };
 
           dontUnpack = true;

@@ -10,8 +10,8 @@
 
       src = builtins.fetchGit {
         url = "ssh://git@github.com/10gen/fern";
-        ref = "v2.38.1";
-        rev = "ff51c489440f6e4e4767a02de31a3ee19dbac370";
+        ref = "v2.45.2";
+        rev = "f638e96f05e65de0114199bb3e2baccc77bc4cdc";
       };
 
       vendorHash = "sha256-B9kRQMR6X5NbykYZokJhtI/hOXi04OfQI2IOIbJp+mw=";

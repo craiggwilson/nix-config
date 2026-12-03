@@ -7,7 +7,7 @@
     }:
     # Upstream requires Go 1.27.2; build from source to patch its embedded installer prompt.
     let
-      version = "1.11.2";
+      version = "2.5.0";
     in
     pkgs.buildGo127Module {
       pname = "critty";
@@ -16,10 +16,10 @@
         owner = "crittylabs";
         repo = "critty";
         rev = "v${version}";
-        hash = "sha256-AIZXT8ltWYOt9NFPA/xGSVivdhDFfky5ijU0rPy8jRM=";
+        hash = "sha256-wmIEBh8jmTQmt6h70aCFeIECDjJ1RyXFKAvMw0KDYU8=";
       };
       patches = [ ./critty-no-review-timeout.patch ];
-      vendorHash = "sha256-qco2HgiYOkNhLJSmb0bX2lOW6zYWuAxtGLdfZsbNXsM=";
+      vendorHash = "sha256-3k3JSfpQwn+/pX59lkHbV8NNaLe4/ljYR3h0B9UjVAk=";
       subPackages = [ "cmd/critty" ];
       ldflags = [ "-X github.com/crittylabs/critty/internal/cli.version=${version}" ];
 
