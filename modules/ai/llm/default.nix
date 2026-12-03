@@ -6,7 +6,7 @@ in
   config.substrate.modules.ai.llm = {
     tags = [ "service:ai:llm" ];
 
-    homeManager =
+    nixos =
       { lib, pkgs, ... }:
       let
         fileType = types.file lib;

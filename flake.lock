@@ -411,11 +411,11 @@
         "import-tree": "import-tree"
       },
       "locked": {
-        "lastModified": 1795464283,
-        "narHash": "sha256-PIMAq9CcOcmap6YpN5azR4No9KqqWsjtKel4UNCDdfs=",
+        "lastModified": 1796427204,
+        "narHash": "sha256-PAWekrCFNHkmeAYFqRRUzWSYructX7CUaB2mv3p8+dk=",
         "owner": "craiggwilson",
         "repo": "nix-private",
-        "rev": "09ff6259829d40835424ef5f33e6bbd052e6b70d",
+        "rev": "687083f93f6499dfc31a551c70185b6bd5e2d228",
         "type": "github"
       },
       "original": {

@@ -5,7 +5,7 @@
       "service:ai:llm:models"
     ];
 
-    homeManager = {
+    nixos = {
       config.hdwlinux.ai.llm.models = {
         "Inkling-2-Mini-UD-Q4_K_XL" = {
           type = "gguf";

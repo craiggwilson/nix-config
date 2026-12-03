@@ -46,7 +46,7 @@ in
 
         # Home Manager renamed this mode from `sdSwitch` to `sd-switch`.
         home-manager.users.craig.systemd.user.startServices = lib.mkForce "sd-switch";
-        home-manager.users.craig.hdwlinux.services.llama-cpp.host = "0.0.0.0";
+        hdwlinux.services.llama-cpp.host = "0.0.0.0";
 
         # Llama.cpp is intentionally reachable from both the Ethernet LAN and tailnet.
         networking.firewall.allowedTCPPorts = [ 9292 ];

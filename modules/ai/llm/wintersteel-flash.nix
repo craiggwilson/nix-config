@@ -5,7 +5,7 @@
       "service:ai:llm:flash-next"
     ];
 
-    homeManager = {
+    nixos = {
       config.hdwlinux.ai.llm.models = {
         "Qwen3.8-Flash-Next-UD-Q4_K_XL" = {
           type = "gguf";

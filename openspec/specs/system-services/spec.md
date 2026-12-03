@@ -62,7 +62,7 @@ Optional services SHALL be contributed by their declared selectors, independentl
 
 - **WHEN** a host selects one of the representative optional service modules
 - **THEN** the corresponding service configuration is present in the evaluated configuration
-- **Evidence:** [greetd enablement](../../../modules/services/greetd/default.nix#L7), [Flatpak enablement](../../../modules/services/flatpak/default.nix#L21), [GameMode enablement](../../../modules/services/gamemode/default.nix#L5), [Docker enablement](../../../modules/services/virtualization/docker/default.nix#L5), [llama.cpp unit](../../../modules/services/llama-cpp/default.nix#L63)
+- **Evidence:** [greetd enablement](../../../modules/services/greetd/default.nix#L7), [Flatpak enablement](../../../modules/services/flatpak/default.nix#L21), [GameMode enablement](../../../modules/services/gamemode/default.nix#L5), [Docker enablement](../../../modules/services/virtualization/docker/default.nix#L5), [llama.cpp unit](../../../modules/services/llama-cpp/default.nix#L105)
 
 #### Scenario: An optional service module is not selected
 

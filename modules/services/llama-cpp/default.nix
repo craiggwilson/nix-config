@@ -4,7 +4,7 @@
       "service:ai:llm"
     ];
 
-    homeManager =
+    nixos =
       {
         config,
         lib,
@@ -68,6 +68,8 @@
           }
           // (v.settings.llama-cpp or { })
         ) config.hdwlinux.ai.llm.models;
+
+        modelsIni = pkgs.writeText "llama-cpp-models.ini" (lib.generators.toINI { } presets);
       in
       {
         options.hdwlinux.services.llama-cpp = {
@@ -82,22 +84,34 @@
             default = 9292;
           };
         };
-        config = {
-          xdg.configFile."llama-cpp/models.ini".text = lib.generators.toINI { } presets;
 
-          systemd.user.services.llama-cpp = {
-            Unit = {
-              Description = "LLaMA C++ server";
-              Documentation = "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md";
-              After = [ "network.target" ];
-            };
-            Install = {
-              WantedBy = [ "default.target" ];
-            };
-            Service = {
+        config = {
+          # The service runs as its own system user rather than a login account:
+          # the inference server needs no home, no linger, and no access beyond
+          # the model files it reads from the world-readable Nix store. The
+          # `video` group is the standard GPU access grant (see the dgx-spark
+          # template). The user must not be nix-trusted.
+          users.users.llama-cpp = {
+            isSystemUser = true;
+            group = "llama-cpp";
+            description = "LLaMA C++ inference server";
+            home = "/var/lib/llama-cpp";
+            createHome = true;
+            extraGroups = [ "video" ];
+          };
+
+          users.groups.llama-cpp = { };
+
+          systemd.services.llama-cpp = {
+            description = "LLaMA C++ server";
+            documentation = [ "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md" ];
+            after = [ "network.target" ];
+            wantedBy = [ "multi-user.target" ];
+            serviceConfig = {
+              User = "llama-cpp";
               Type = "idle";
               # Keep 16 GiB available for the OS and non-LLM work while caching models.
-              ExecStart = "${package}/llama-server --host ${cfg.host} --port ${lib.toString cfg.port} --models-preset ${config.xdg.configHome}/llama-cpp/models.ini --models-max 4 --models-memory-margin 16384";
+              ExecStart = "${package}/llama-server --host ${cfg.host} --port ${lib.toString cfg.port} --models-preset ${modelsIni} --models-max 4 --models-memory-margin 16384";
               Restart = "on-failure";
               RestartSec = 300;
               TimeoutStopSec = 60;
