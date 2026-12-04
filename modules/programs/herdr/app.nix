@@ -20,11 +20,13 @@
           mkdir -p "$out"
           cp ${./app/agent-metadata-plugin.js} "$out/agent-metadata-plugin.js"
           cp ${./app/agent-metadata-tui.js} "$out/tui.js"
-          printf '%s\n' '${builtins.toJSON {
-            name = "herdr-agent-metadata-plugin";
-            private = true;
-            type = "module";
-          }}' > "$out/package.json"
+          printf '%s\n' '${
+            builtins.toJSON {
+              name = "herdr-agent-metadata-plugin";
+              private = true;
+              type = "module";
+            }
+          }' > "$out/package.json"
         '';
         browserDesktopMods = pkgs.runCommand "herdr-web-browser-desktop-mods" { } ''
           mkdir -p "$out"

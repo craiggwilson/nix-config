@@ -117,6 +117,8 @@ in
             "moveColumnToWorkspace${number}" = "hl.dsp.window.move({ workspace = ${number} })";
           }) (lib.genAttrs (map toString (lib.range 1 10)) (_: { }));
         mouseBindingCommands = {
+          focusWindowLeft = ''hl.dsp.layout("focus l")'';
+          focusWindowRight = ''hl.dsp.layout("focus r")'';
           focusWorkspaceDown = ''hl.dsp.focus({ workspace = "e+1" })'';
           focusWorkspaceUp = ''hl.dsp.focus({ workspace = "e-1" })'';
           moveWindow = "hl.dsp.window.drag()";

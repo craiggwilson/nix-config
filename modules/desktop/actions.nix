@@ -27,6 +27,8 @@
           options = {
             action = lib.mkOption {
               type = lib.types.enum [
+                "focusWindowLeft"
+                "focusWindowRight"
                 "focusWorkspaceDown"
                 "focusWorkspaceUp"
                 "moveWindow"
@@ -179,6 +181,16 @@
           }
         ];
         hdwlinux.desktop.mouseBindings = {
+          focusWindowLeft = {
+            action = "focusWindowLeft";
+            binding = "Mod+mouse_left";
+            description = "Focus the window to the left with the horizontal mouse wheel";
+          };
+          focusWindowRight = {
+            action = "focusWindowRight";
+            binding = "Mod+mouse_right";
+            description = "Focus the window to the right with the horizontal mouse wheel";
+          };
           focusWorkspaceDown = {
             action = "focusWorkspaceDown";
             binding = "Mod+mouse_down";

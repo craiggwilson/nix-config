@@ -152,9 +152,13 @@
           binding:
           let
             niriBinding =
-              lib.replaceStrings [ "Mod+mouse_down" "Mod+mouse_up" ] [ "Mod+WheelScrollDown" "Mod+WheelScrollUp" ]
+              lib.replaceStrings
+                [ "mouse_down" "mouse_up" "mouse_left" "mouse_right" ]
+                [ "WheelScrollDown" "WheelScrollUp" "WheelScrollLeft" "WheelScrollRight" ]
                 binding.binding;
             action = lib.attrByPath [ binding.action ] null {
+              focusWindowLeft = "focus-column-or-monitor-left";
+              focusWindowRight = "focus-column-or-monitor-right";
               focusWorkspaceDown = "focus-workspace-down";
               focusWorkspaceUp = "focus-workspace-up";
             };

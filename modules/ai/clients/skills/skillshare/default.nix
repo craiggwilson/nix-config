@@ -9,20 +9,13 @@
         # Vendored skills land here via `skillshare install`; directories
         # without a SKILL.md (group folders from `--into`, dotfiles, `agents/`)
         # are skipped.
-        skills =
-          lib.filterAttrs
-            (
-              name: type:
-              type == "directory"
-              && !lib.hasPrefix "." name
-              && builtins.pathExists "${./.}/${name}/SKILL.md"
-            )
-            (builtins.readDir ./.);
+        skills = lib.filterAttrs (
+          name: type:
+          type == "directory" && !lib.hasPrefix "." name && builtins.pathExists "${./.}/${name}/SKILL.md"
+        ) (builtins.readDir ./.);
       in
       {
-        hdwlinux.ai.clients.skills = lib.mapAttrs'
-          (name: _type: lib.nameValuePair name ./${name})
-          skills;
+        hdwlinux.ai.clients.skills = lib.mapAttrs' (name: _type: lib.nameValuePair name ./${name}) skills;
       };
   };
 }
