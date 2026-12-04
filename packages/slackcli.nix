@@ -45,8 +45,8 @@
         outputHashAlgo = "sha256";
         # bun's node_modules layout drifts between bun versions even with a
         # frozen lockfile; this hash is for bun 1.4.4. Re-pin whenever the
-        # nixpkgs bun major/minor changes.
-        outputHash = "sha256-5+ClahiCetQ4E4tMhvRGDEVdt0N5T4Aw8CO2loWwXGA=";
+        # nixpkgs bun major/minor or the slackcli version changes.
+        outputHash = "sha256-rLh3v7ZlDvecyJTUHQN/Hb7VTMl6+T8xIkWkf4x4KVo=";
       };
     in
     pkgs.stdenv.mkDerivation rec {

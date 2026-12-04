@@ -36,7 +36,7 @@
           cp pnpm-lock.yaml package.json $out/
         '';
 
-        outputHash = "sha256-j6EF36Df4AU8sC7X+KJVq8J2RGqVwIf1oDGqTg2fRUI=";
+        outputHash = "sha256-GUEhw2Ja+uzPJXD0ALQZEiakcKNdg/eeQ0Tsq2XmJns=";
         outputHashAlgo = "sha256";
         outputHashMode = "recursive";
       };
