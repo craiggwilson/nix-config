@@ -3,25 +3,56 @@
     { pkgs, ... }:
     pkgs.buildGoModule {
       pname = "doubletake";
-      version = "0.5.0";
+      version = "0.7.0";
 
       src = pkgs.fetchFromGitHub {
         owner = "omarroth";
         repo = "doubletake";
-        rev = "e18f85d07f74a3b9d49f448762d28f3b7feb3938";
-        hash = "sha256-rsxZ/UL4Pv32+timlohcue0GZcZOrAIrUkR1FX6CyTI=";
+        rev = "3c768321b21e56b6a2581a498f1be56a98670e4d";
+        hash = "sha256-X2fQQxiel4IYOGaRNG0cS6XwXAzZkJ72tu0q6hlHVhU=";
       };
 
-      nativeBuildInputs = [ pkgs.gnumake ];
-      vendorHash = "sha256-cgvY9MVGe8I3g3Ni2sGucTY6YCyPJ2YnoxxUaYfl1E4=";
+      nativeBuildInputs = [
+        pkgs.gnumake
+        pkgs.pkg-config
+        pkgs.fdk_aac.dev
+        pkgs.gst_all_1.gstreamer.dev
+        pkgs.gst_all_1.gst-plugins-base.dev
+      ];
 
-      patches = [ ./doubletake-backpressure.patch ];
+      buildInputs = [
+        pkgs.gst_all_1.gstreamer
+        pkgs.gst_all_1.gst-plugins-base
+        pkgs.fdk_aac
+      ];
+
+      vendorHash = "sha256-XOUpy/2uNOSMgAmxc7ZcjXWKn90Owswm+buAoZSaE54=";
 
       buildPhase = "make";
 
       installPhase = ''
         install -Dm755 bin/doubletake $out/bin/doubletake
-        install -Dm755 bin/doubletake-ctl $out/bin/doubletake-ctl
+      '';
+
+      postInstall = ''
+        wrapProgram $out/bin/doubletake \
+          --prefix LD_LIBRARY_PATH : ${
+            pkgs.lib.makeLibraryPath [
+              pkgs.gst_all_1.gstreamer.out
+              pkgs.gst_all_1.gst-plugins-base
+              pkgs.fdk_aac
+            ]
+          } \
+          --set GST_PLUGIN_SYSTEM_PATH_1_0 ${
+            pkgs.lib.makeSearchPath "lib/gstreamer-1.0" [
+              pkgs.gst_all_1.gstreamer.out
+              pkgs.gst_all_1.gst-plugins-base
+              pkgs.gst_all_1.gst-plugins-good
+              pkgs.gst_all_1.gst-plugins-bad
+              pkgs.gst_all_1.gst-libav
+              pkgs.pipewire
+            ]
+          }
       '';
 
       meta = {
