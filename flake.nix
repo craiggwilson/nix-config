@@ -91,9 +91,8 @@
     };
 
     opencode = {
-      # OMO-slim master requires OpenCode v2.3.0 or newer. v2.3.2's
-      # upstream node_modules hash may need the local override below.
-      url = "tarball+https://codeload.github.com/anomalyco/opencode/tar.gz/c0ad18b402eb2827fc1ee71c171b1177b3fc02d1";
+      # OMO-slim master requires OpenCode v2.4.3 or newer.
+      url = "tarball+https://codeload.github.com/anomalyco/opencode/tar.gz/4e517ca4987fd57daffef1b47dd16c31c165b114";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -217,17 +216,17 @@
           # the opencode flake instead of nixpkgs' 1.x
           inputs.opencode.overlays.default
 
-          # v2.3.2 ships a stale x86_64-linux node_modules hash; use the
-          # hash from the reproducible fixed-output build.
+          # v2.4.3 ships a stale x86_64-linux node_modules hash upstream; use the
+          # hash from the reproducible fixed-output build. aarch64 hashes match upstream.
           (
             final: _prev:
             let
               node_modules = final.callPackage "${inputs.opencode}/nix/node_modules.nix" {
-                rev = "c0ad18b402eb2827fc1ee71c171b1177b3fc02d1";
+                rev = "4e517ca4987fd57daffef1b47dd16c31c165b114";
                 hash = builtins.getAttr final.stdenv.hostPlatform.system {
-                  "x86_64-linux" = "sha256-TZJtdK3IULtOnbeYjrYZy9U47etQ63V7BplXGVstNPI=";
-                  "aarch64-linux" = "sha256-INQvojH68t0J1Hc61N1dJvTJzl89afkQNrUcahxOs9g=";
-                  "aarch64-darwin" = "sha256-AU2AUkdlL1g+hBkMZX93gQeQy6u8F0Gyzuk48yoN8as=";
+                  "x86_64-linux" = "sha256-IQmeXlaBODwO8oIGeQuQYiSRRKqVwo2P8UpRsYfFhAg=";
+                  "aarch64-linux" = "sha256-lDEEZsLHGVvMgI7dsQqURo+Fo/dUyMisoOy2bb9qUGA=";
+                  "aarch64-darwin" = "sha256-ktDDSk98gLUiafmmuWhsIO/1zqi06QeMzp1QvPoaWFE=";
                 };
               };
             in
@@ -270,6 +269,17 @@
                     ]
                     old.postBuild;
               });
+          })
+
+          # brscan4 does not set `passthru.saneBackendNames`, which nixpkgs 27.05
+          # requires for packages in `hardware.sane.extraBackends` (the dll.conf
+          # ships `brother4`). Drop this once upstream sets it.
+          (_final: prev: {
+            brscan4 = prev.brscan4.overrideAttrs (old: {
+              passthru = (old.passthru or { }) // {
+                saneBackendNames = [ "brother4" ];
+              };
+            });
           })
 
           # _1password-gui 8.12.42 aborts (SIGTRAP) once its crash reporter

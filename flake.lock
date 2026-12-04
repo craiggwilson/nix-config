@@ -779,11 +779,11 @@
     },
     "nixpkgs_4": {
       "locked": {
-        "lastModified": 1793977579,
-        "narHash": "sha256-4/Yzr1fWTh/zBAR1tR84ZQ1Zhmor8AXwgD4AS7sPn60=",
-        "rev": "4fe25e12eb9f4c744966dd3de5a05246cf098601",
+        "lastModified": 1796090349,
+        "narHash": "sha256-Nk+eBvdls+yiU9jMbA5oNgWcqnMhd3heBx+e1hha4UI=",
+        "rev": "478c8314389ef60a6286b825d8ab363ab62f73bd",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-26.11pre1109744.4fe25e12eb9f/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1133810.478c8314389e/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -904,14 +904,14 @@
         ]
       },
       "locked": {
-        "lastModified": 1794961686,
-        "narHash": "sha256-yEdLD000KJPNkuowiy4g+sHV+7dm3xazKTEf15ZIYKs=",
+        "lastModified": 1795977996,
+        "narHash": "sha256-pNxwS2rlG+P3513tUl2XojZBLzbMfaO3gr/EkgYZgfA=",
         "type": "tarball",
-        "url": "https://codeload.github.com/anomalyco/opencode/tar.gz/c0ad18b402eb2827fc1ee71c171b1177b3fc02d1"
+        "url": "https://codeload.github.com/anomalyco/opencode/tar.gz/4e517ca4987fd57daffef1b47dd16c31c165b114"
       },
       "original": {
         "type": "tarball",
-        "url": "https://codeload.github.com/anomalyco/opencode/tar.gz/c0ad18b402eb2827fc1ee71c171b1177b3fc02d1"
+        "url": "https://codeload.github.com/anomalyco/opencode/tar.gz/4e517ca4987fd57daffef1b47dd16c31c165b114"
       }
     },
     "openspec": {

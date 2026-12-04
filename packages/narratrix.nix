@@ -46,6 +46,7 @@
 
       buildInputs = [
         pkgs.alsa-lib
+        pkgs.aws-lc
         pkgs.dbus
         pkgs.glib-networking
         pkgs.gst_all_1.gst-plugins-base
@@ -53,7 +54,9 @@
         pkgs.gtk3
         pkgs.libayatana-appindicator
         pkgs.librsvg
+        pkgs.oniguruma
         pkgs.openssl
+        pkgs.sqlite
         pkgs.webkitgtk_4_1
       ];
 
