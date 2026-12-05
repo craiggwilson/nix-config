@@ -14,16 +14,15 @@
       let
         cfg = config.hdwlinux.services.llama-cpp;
 
-        # Unsloth's prebuilt bundles the CUDA 13.3 runtime with SM 120/121 kernels
-        # for the GB10 and decodes looped MoE models up to 1.9x faster than
-        # mainline llama.cpp; our nixpkgs pin predates Inkling 2 support.
+        # Unsloth's GB10-tuned bundle includes Qwen4 and its MTP draft support;
+        # nixpkgs' llama.cpp pin predates the models hosted on wintersteel.
         package = pkgs.stdenv.mkDerivation {
           pname = "llama-cpp";
-          version = "b12858-mix-86f7dbf";
+          version = "b12966-mix-e49c75f";
 
           src = pkgs.fetchurl {
-            url = "https://github.com/unslothai/llama.cpp/releases/download/b12858-mix-86f7dbf/app-b12858-mix-86f7dbf-linux-arm64-cuda13-portable.tar.gz";
-            sha256 = "9232799a79d06be189997b9f23fd368f8bb5a1673e7625ecd5fde66087aecb53";
+            url = "https://github.com/unslothai/llama.cpp/releases/download/b12966-mix-e49c75f/app-b12966-mix-e49c75f-linux-arm64-cuda13-portable.tar.gz";
+            sha256 = "d889880c88cf6f32a4d2b898c95210645aa7f149f15d9424a7d94ad83d902538";
           };
 
           dontUnpack = true;
@@ -57,14 +56,13 @@
         // lib.mapAttrs (
           _n: v:
           {
-            model = lib.head v.paths;
+            model = (lib.findFirst (f: f.role == "model") (lib.head v.paths) v.paths).path;
           }
-          // lib.optionalAttrs (builtins.length v.paths > 1) {
-            mmproj = builtins.elemAt v.paths 1;
+          // lib.optionalAttrs (lib.any (f: f.role == "mmproj") v.paths) {
+            mmproj = (lib.findFirst (f: f.role == "mmproj") null v.paths).path;
           }
-          // lib.optionalAttrs (builtins.length v.paths > 2) {
-            # A third file is a speculative-decoding draft model (e.g. an EAGLE-3 head).
-            model-draft = builtins.elemAt v.paths 2;
+          // lib.optionalAttrs (lib.any (f: f.role == "draft") v.paths) {
+            model-draft = (lib.findFirst (f: f.role == "draft") null v.paths).path;
           }
           // (v.settings.llama-cpp or { })
         ) config.hdwlinux.ai.llm.models;

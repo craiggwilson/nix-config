@@ -16,6 +16,7 @@ in
           let
             filePaths = lib.map (f: {
               inherit (f) name;
+              inherit (f) role;
               path = pkgs.fetchurl {
                 inherit (f) name url sha256;
               };
@@ -23,7 +24,10 @@ in
 
             linkFarmDir = pkgs.linkFarm "gguf-${lib.replaceStrings [ ":" ] [ "-" ] model.name}" filePaths;
           in
-          lib.map (x: "${linkFarmDir}/${x.name}") filePaths;
+          lib.map (x: {
+            inherit (x) name role;
+            path = "${linkFarmDir}/${x.name}";
+          }) filePaths;
       in
       {
         options.hdwlinux.ai.llm = {
@@ -64,7 +68,7 @@ in
                     paths = lib.mkOption {
                       description = "The paths of the downloaded files.";
                       readOnly = true;
-                      type = lib.types.listOf lib.types.str;
+                      type = lib.types.listOf (lib.types.attrsOf lib.types.str);
                       default = fetchGGUF config;
                     };
                   };

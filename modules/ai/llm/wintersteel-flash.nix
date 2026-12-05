@@ -28,6 +28,7 @@
           files = [
             {
               type = "huggingface";
+              role = "model";
               repo = "unsloth/Qwen3.8-Flash-Next-GGUF";
               subdir = "UD-Q4_K_XL";
               name = "Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf";
@@ -35,6 +36,7 @@
             }
             {
               type = "huggingface";
+              role = "model";
               repo = "unsloth/Qwen3.8-Flash-Next-GGUF";
               subdir = "UD-Q4_K_XL";
               name = "Qwen3.8-Flash-Next-UD-Q4_K_XL-00002-of-00004.gguf";
@@ -42,6 +44,7 @@
             }
             {
               type = "huggingface";
+              role = "model";
               repo = "unsloth/Qwen3.8-Flash-Next-GGUF";
               subdir = "UD-Q4_K_XL";
               name = "Qwen3.8-Flash-Next-UD-Q4_K_XL-00003-of-00004.gguf";
@@ -49,6 +52,7 @@
             }
             {
               type = "huggingface";
+              role = "model";
               repo = "unsloth/Qwen3.8-Flash-Next-GGUF";
               subdir = "UD-Q4_K_XL";
               name = "Qwen3.8-Flash-Next-UD-Q4_K_XL-00004-of-00004.gguf";
@@ -56,6 +60,7 @@
             }
             {
               type = "huggingface";
+              role = "mmproj";
               repo = "unsloth/Qwen3.8-Flash-Next-GGUF";
               name = "mmproj-F16.gguf";
               sha256 = "sha256-H3t/C5hM8GXGBDYMKcgJg2LtYbKQ2w/xLG82C7GoqYA=";

@@ -25,6 +25,15 @@
             type = lib.types.str;
             description = "HuggingFace repository (org/name).";
           };
+          role = lib.mkOption {
+            type = lib.types.enum [
+              "model"
+              "mmproj"
+              "draft"
+            ];
+            default = "model";
+            description = "How llama.cpp should use the downloaded file.";
+          };
           sha256 = lib.mkOption {
             type = lib.types.str;
             description = "The hash of the file content.";
