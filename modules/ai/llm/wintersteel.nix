@@ -43,7 +43,9 @@ let
     load-mode = "none";
     load-on-startup = false;
     n-gpu-layers = "all";
-    parallel = 2;
+    # 3 slots × 512K tokens: the unified KV pool grows to ~30 GiB on top of
+    # ~32 GiB of weights, which still fits the Spark with room to spare.
+    parallel = 3;
   };
 in
 {
@@ -55,61 +57,6 @@ in
 
     nixos = {
       config.hdwlinux.ai.llm.models = {
-        "Inkling-2-Mini-UD-Q4_K_XL" = {
-          type = "gguf";
-          categories = [
-            "coding"
-            "fast"
-            "reasoning"
-          ];
-          priority = 10;
-          settings.llama-cpp = {
-            # f16 KV benchmarks faster at long contexts; the Spark has room for the larger cache.
-            cache-type-k = "f16";
-            cache-type-v = "f16";
-            fit = "off";
-            flash-attn = true;
-            kv-unified-per-slot = 262144;
-            load-mode = "none";
-            mmproj-offload = true;
-            n-gpu-layers = "all";
-            # The DSpark drafter (third file) is small; keep it fully on the GPU.
-            n-gpu-layers-draft = 99;
-            parallel = 3;
-            # Depth 2 is the fastest for this model; the third draft token is rarely accepted.
-            spec-draft-n-max = 2;
-            spec-type = "draft-dspark";
-            # TML's recommended sampling; greedy underuses the DSpark drafter.
-            min-p = 0.0;
-            temp = 1.0;
-            top-k = 0;
-            top-p = 1.0;
-          };
-          files = [
-            {
-              type = "huggingface";
-              role = "model";
-              repo = "unsloth/Inkling-2-Mini-GGUF";
-              name = "Inkling-2-Mini-UD-Q4_K_XL.gguf";
-              sha256 = "e64276656f072e9b2197a61723667cbdb71da66a716ffd966e572c21088f3cd3";
-            }
-            {
-              type = "huggingface";
-              role = "mmproj";
-              repo = "unsloth/Inkling-2-Mini-GGUF";
-              name = "mmproj-F16.gguf";
-              sha256 = "3bff75ffeb2d6e0371ba7bd42e30d26a7d98aea681fa44b03b5a20891cfa2c5f";
-            }
-            {
-              type = "huggingface";
-              role = "draft";
-              repo = "unsloth/Inkling-2-Mini-GGUF";
-              name = "dspark-Inkling-2-Mini-Q8_0.gguf";
-              sha256 = "3da00cf7c31bbe5662b3c0d373ecf782d74d32ef43990acc158ce60c2add72e0";
-            }
-          ];
-        };
-
         "Qwen3-8B-Q8_0" = {
           type = "gguf";
           categories = [ "fast" ];
