@@ -20,6 +20,7 @@
       let
         colors = config.hdwlinux.theme.colors.hexWithHashtag;
         hasCloudflareWarp = hasTag "service:cloudflare-warp";
+        idle = config.hdwlinux.desktop.idle;
         dmsPackage = inputs.dux-shell.lib.mkDmsShell pkgs;
         # Dux's privacy indicator counts WirePlumber's noise-suppression
         # filter chain as microphone activity: it is a virtual
@@ -200,10 +201,26 @@
           // lib.optionalAttrs hasCloudflareWarp {
             warpToggle.src = warpToggleSrc;
           };
-          settings = builtins.fromJSON (builtins.readFile ./${host}-settings.json) // {
-            currentThemeName = "custom";
-            customThemeFile = "${config.xdg.configHome}/dms/themes/hdwlinux-dms.json";
-          };
+          settings =
+            (builtins.fromJSON (builtins.readFile ./${host}-settings.json))
+            // {
+              currentThemeName = "custom";
+              customThemeFile = "${config.xdg.configHome}/dms/themes/hdwlinux-dms.json";
+            }
+            # Central idle policy as DMS IdleService timeouts (seconds; 0
+            # disables). DMS splits AC and battery profiles; the policy has
+            # one value for both, except suspend, which only applies on
+            # battery unless suspendOnAc is set.
+            // {
+              acLockTimeout = idle.lockTimeout;
+              acMonitorTimeout = idle.monitorTimeout;
+              acPostLockMonitorTimeout = idle.postLockMonitorTimeout;
+              acSuspendTimeout = if idle.suspendOnAc then idle.suspendTimeout else 0;
+              batteryLockTimeout = idle.lockTimeout;
+              batteryMonitorTimeout = idle.monitorTimeout;
+              batteryPostLockMonitorTimeout = idle.postLockMonitorTimeout;
+              batterySuspendTimeout = idle.suspendTimeout;
+            };
         };
 
         xdg.configFile = lib.mkMerge [

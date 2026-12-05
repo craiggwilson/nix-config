@@ -31,6 +31,20 @@
         cfg = config.hdwlinux.programs.noctalia;
         colors = config.hdwlinux.theme.colors;
         wallpaper = config.hdwlinux.theme.wallpaper;
+        idle = config.hdwlinux.desktop.idle;
+        # Same battery-only suspend check the custom shell uses; noctalia's
+        # idle behaviors have no AC/battery split of their own.
+        suspendIfOnBattery = ''
+          bat=0
+          for f in /sys/class/power_supply/*/type; do
+            t=$(cat "$f" 2>/dev/null)
+            [ "$t" = Battery ] && bat=1
+            if { [ "$t" = Mains ] || [ "$t" = USB ]; } && [ "$(cat "''${f%type}online" 2>/dev/null)" = 1 ]; then
+              exit 0
+            fi
+          done
+          if [ "$bat" = 1 ]; then systemctl suspend; fi
+        '';
 
         hasAI = hasTag "profile:ai";
         hasCloudflareWarp = hasTag "service:cloudflare-warp";
@@ -173,6 +187,9 @@
               unit = "imperial";
             };
 
+            # Central idle policy (hdwlinux.desktop.idle). locked_timeout is
+            # the shorter screen-off timeout noctalia applies while the
+            # session is locked.
             idle.behavior = {
               dim = {
                 enabled = true;
@@ -183,19 +200,30 @@
               };
               lock = {
                 enabled = true;
-                timeout = 300;
+                timeout = idle.lockTimeout;
                 action = "lock";
               };
               screen-off = {
                 enabled = true;
-                timeout = 360;
+                timeout = idle.monitorTimeout;
+                locked_timeout = idle.postLockMonitorTimeout;
                 action = "screen_off";
               };
               suspend = {
                 enabled = true;
-                timeout = 1800;
-                action = "lock_and_suspend";
-              };
+                timeout = idle.suspendTimeout;
+              }
+              // (
+                if idle.suspendOnAc then
+                  {
+                    action = "lock_and_suspend";
+                  }
+                else
+                  {
+                    action = "command";
+                    command = "noctalia msg session lock; ${suspendIfOnBattery}";
+                  }
+              );
             };
 
             plugins = {
