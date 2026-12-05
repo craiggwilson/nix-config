@@ -421,7 +421,6 @@
           # Service tags
           "service:ai:image-generation"
           "service:ai:llm"
-          "service:ai:llm:flash-next"
           "service:ai:llm:models"
           "service:auto-upgrade"
           "service:cloudflare-warp"
