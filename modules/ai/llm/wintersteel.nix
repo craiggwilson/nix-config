@@ -39,12 +39,13 @@ let
   qwen4Settings = {
     fit = "off";
     flash-attn = true;
-    kv-unified-per-slot = 524288;
+    # 512K/slot grew the worker's real footprint to ~92 GiB, far past the
+    # router's ~59 GiB measurement, so co-loaded models OOM-killed the unit.
+    # 256K/slot keeps measured ≈ real on the Spark's 121 GiB unified memory.
+    kv-unified-per-slot = 262144;
     load-mode = "none";
     load-on-startup = false;
     n-gpu-layers = "all";
-    # 3 slots × 512K tokens: the unified KV pool grows to ~30 GiB on top of
-    # ~32 GiB of weights, which still fits the Spark with room to spare.
     parallel = 3;
   };
 in
