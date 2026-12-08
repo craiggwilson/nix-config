@@ -18,11 +18,11 @@
         # nixpkgs' llama.cpp pin predates the models hosted on wintersteel.
         package = pkgs.stdenv.mkDerivation {
           pname = "llama-cpp";
-          version = "b12966-mix-e49c75f";
+          version = "b13069-mix-eb52623";
 
           src = pkgs.fetchurl {
-            url = "https://github.com/unslothai/llama.cpp/releases/download/b12966-mix-e49c75f/app-b12966-mix-e49c75f-linux-arm64-cuda13-portable.tar.gz";
-            sha256 = "d889880c88cf6f32a4d2b898c95210645aa7f149f15d9424a7d94ad83d902538";
+            url = "https://github.com/unslothai/llama.cpp/releases/download/b13069-mix-eb52623/app-b13069-mix-eb52623-linux-arm64-cuda13-portable.tar.gz";
+            sha256 = "5362546fbecb5ac6e53c117577314d297dbf71f6032c4c9750d1af8c8a4646c8";
           };
 
           dontUnpack = true;
