@@ -29,6 +29,7 @@
           nixLayer
           pythonLayer
           rustLayer
+          specLayer
           terraformLayer
           ;
 
@@ -41,6 +42,7 @@
           python = mkProfile [ pythonLayer ];
           java = mkProfile [ javaLayer ];
           terraform = mkProfile [ terraformLayer ];
+          specifications = mkProfile [ specLayer ];
         };
       in
       lib.mkMerge (

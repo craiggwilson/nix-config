@@ -28,6 +28,48 @@ let
       '';
 
   # ---------------------------------------------------------------------------
+  # Extension pinning: every extension is pinned to an exact VSIX artifact
+  # (version + hash) here rather than referenced from nixpkgs, so upgrades are
+  # deliberate edits to this file.
+  # ---------------------------------------------------------------------------
+
+  # From Open VSX, the registry VSCodium installs from. Publisher case must
+  # match the namespace exactly as registered there.
+  mkOpenVsixExtension =
+    {
+      publisher,
+      name,
+      version,
+      hash,
+    }:
+    pkgs.vscode-utils.buildVscodeExtension {
+      pname = "${publisher}-${name}";
+      inherit version;
+      vscodeExtPublisher = publisher;
+      vscodeExtName = name;
+      vscodeExtUniqueId = "${publisher}.${name}";
+      src = pkgs.fetchurl {
+        url = "https://open-vsx.org/api/${publisher}/${name}/${version}/file/${publisher}.${name}-${version}.vsix";
+        inherit hash;
+        name = "${publisher}.${name}-${version}.vsix";
+      };
+    };
+
+  # From the VS Code Marketplace. Some publishers ship platform-specific VSIXes;
+  # those need arch (e.g. "linux-x64").
+  mkPinnedExtension =
+    {
+      publisher,
+      name,
+      version,
+      hash,
+      arch ? "",
+    }:
+    pkgs.vscode-utils.extensionFromVscodeMarketplace {
+      inherit publisher name version hash arch;
+    };
+
+  # ---------------------------------------------------------------------------
   # Layers: each layer has { extensions, settings }.
   # Profiles are composed by merging layers together.
   # ---------------------------------------------------------------------------
@@ -35,8 +77,14 @@ let
   baseLayer = {
     extensions = [
       themeExtension
-      annotativeExtension
-      pkgs.vscode-extensions.visualjj.visualjj
+      (mkPinnedExtension {
+        publisher = "visualjj";
+        name = "visualjj";
+        version = "0.36.3";
+        hash = "sha256-ANvVWsFs2lyIc07qKS9HzBBeFBAv3JlHiD7mskjpM/M=";
+        arch = "linux-x64";
+      })
+      spekExtension
     ];
     settings = {
       "editor.fontFamily" = "FiraCode Nerd Font Mono";
@@ -57,75 +105,46 @@ let
     };
   };
 
-  annotativeExtension = pkgs.stdenv.mkDerivation {
-    pname = "vscode-extension-bryan-shea-annotative";
-    version = "3.1.0";
-
-    src = pkgs.fetchurl {
-      url = "https://github.com/bryan-shea/Annotative/releases/download/v3.1.0/annotative-3.1.0.vsix";
-      sha256 = "sha256-6lKvdHPJxctj+me8P62CcChuKAe9Lzi6YGjw21s9DTk=";
-      name = "bryan-shea.annotative-3.1.0.vsix";
-    };
-
-    vscodeExtUniqueId = "bryan-shea.annotative";
-    vscodeExtPublisher = "bryan-shea";
-
-    phases = [
-      "unpackPhase"
-      "installPhase"
-    ];
-
-    unpackPhase = ''
-      mkdir -p extract
-      cd extract
-      unzip -q "$src"
-      cd ..
-    '';
-
-    installPhase = ''
-      mkdir -p "$out/share/vscode/extensions/$vscodeExtUniqueId"
-      cp -r extract/extension/* "$out/share/vscode/extensions/$vscodeExtUniqueId/"
-    '';
-
-    buildInputs = [ pkgs.unzip ];
+  kdlExtension = mkOpenVsixExtension {
+    publisher = "v1hz";
+    name = "kdl";
+    version = "2.1.3";
+    hash = "sha256-i5J4hXU3cOnFiPS+LZ0fIwwQo7hV0dueF0cPXUv25z0=";
   };
 
-  kdlExtension = pkgs.stdenv.mkDerivation {
-    pname = "vscode-extension-v1hz-kdl";
-    version = "2.1.3";
+  tlaplusExtension = mkOpenVsixExtension {
+    publisher = "tlaplus";
+    name = "vscode-ide";
+    version = "2026.12.60544";
+    hash = "sha256-bN1dA5GU6bXKO/TZllKycb3bwV0/reArpTZBMlCbJjA=";
+  };
 
-    src = pkgs.fetchurl {
-      url = "https://open-vsx.org/api/v1hz/kdl/2.1.3/file/v1hz.kdl-2.1.3.vsix";
-      sha256 = "sha256-i5J4hXU3cOnFiPS+LZ0fIwwQo7hV0dueF0cPXUv25z0=";
-      name = "v1hz-kdl-2.1.3.vsix";
-    };
+  spekExtension = mkOpenVsixExtension {
+    publisher = "kewang";
+    name = "spek-vscode";
+    version = "1.21.0";
+    hash = "sha256-gDx8c5SH5jQ1WNcUqRFv7NMKZjwA3/tdA+srb1skGVM=";
+  };
 
-    vscodeExtUniqueId = "v1hz.kdl";
-    vscodeExtPublisher = "v1hz";
-
-    phases = [
-      "unpackPhase"
-      "installPhase"
+  specLayer = {
+    extensions = [
+      tlaplusExtension
     ];
-
-    unpackPhase = ''
-      mkdir -p extract
-      cd extract
-      unzip -q "$src"
-      cd ..
-    '';
-
-    installPhase = ''
-      mkdir -p "$out/share/vscode/extensions/$vscodeExtUniqueId"
-      cp -r extract/extension/* "$out/share/vscode/extensions/$vscodeExtUniqueId/"
-    '';
-
-    buildInputs = [ pkgs.unzip ];
+    settings = {
+      # TLC and PlusCal run as local Java processes; pin the JVM (same package
+      # modules/programs/java uses) so resolution never depends on PATH.
+      "tlaplus.java.home" = "${pkgs.temurin-bin-21}";
+    };
   };
 
   nixLayer = {
-    extensions = with pkgs.vscode-extensions; [
-      jnoortheen.nix-ide
+    extensions = [
+      (mkPinnedExtension {
+        publisher = "jnoortheen";
+        name = "nix-ide";
+        version = "0.5.13";
+        hash = "sha256-0pMMnYFX+Ghs42Tvfcv9QqwhrEhCjIa7+6xJ51Fa0Dk=";
+      })
       kdlExtension
     ];
     settings = {
@@ -162,9 +181,19 @@ let
   };
 
   rustLayer = {
-    extensions = with pkgs.vscode-extensions; [
-      rust-lang.rust-analyzer
-      tamasfe.even-better-toml
+    extensions = [
+      (mkPinnedExtension {
+        publisher = "rust-lang";
+        name = "rust-analyzer";
+        version = "0.3.2803";
+        hash = "sha256-pzflh53PpXbNNNOlgzSuhOfnE1HBO0tEKZrhe8swDBw=";
+      })
+      (mkPinnedExtension {
+        publisher = "tamasfe";
+        name = "even-better-toml";
+        version = "0.21.2";
+        hash = "sha256-IbjWavQoXu4x4hpEkvkhqzbf/NhZpn8RFdKTAnRlCAg=";
+      })
     ];
     settings = {
       "[rust]" = {
@@ -174,6 +203,10 @@ let
         "files.trimFinalNewlines" = true;
       };
       "lldb.suppressUpdateNotifications" = true;
+      # The marketplace VSIX ships no server binary and would otherwise
+      # download one at runtime; point it at the nixpkgs binary the way the
+      # nixpkgs-packaged extension patches its default.
+      "rust-analyzer.server.path" = "${pkgs.rust-analyzer}/bin/rust-analyzer";
       "rust-analyzer.inlayHints.closingBraceHints.enable" = false;
       "rust-analyzer.inlayHints.parameterHints.enable" = false;
       "rust-analyzer.inlayHints.typeHints.enable" = false;
@@ -181,10 +214,23 @@ let
   };
 
   goLayer = {
-    extensions = with pkgs.vscode-extensions; [
-      golang.go
+    extensions = [
+      (mkPinnedExtension {
+        publisher = "golang";
+        name = "go";
+        version = "0.58.0";
+        hash = "sha256-vGONEYBB/pHCtDfHvEeK2snhuVJUkKs5dw9L8Q9Yp40=";
+      })
     ];
     settings = {
+      # GUI-launched codium doesn't inherit a dev-shell PATH; pin every tool
+      # the extension needs so it never prompts to `go install` its own.
+      "go.alternateTools" = {
+        go = "${pkgs.go}/bin/go";
+        gopls = "${pkgs.gopls}/bin/gopls";
+        dlv = "${pkgs.delve}/bin/dlv";
+        golangci-lint = "${pkgs.golangci-lint}/bin/golangci-lint";
+      };
       "go.lintOnSave" = "package";
       "go.lintTool" = "golangci-lint";
       "go.vetOnSave" = "off";
@@ -192,23 +238,45 @@ let
   };
 
   pythonLayer = {
-    extensions = with pkgs.vscode-extensions; [
-      ms-python.python
-      charliermarsh.ruff
+    extensions = [
+      (mkPinnedExtension {
+        publisher = "ms-python";
+        name = "python";
+        version = "2026.10.0";
+        hash = "sha256-moTecxtiLuRA4L2XmWX2p1d6+ki+psPUJX2IZe/HR4A=";
+        arch = "linux-x64";
+      })
+      (mkPinnedExtension {
+        publisher = "charliermarsh";
+        name = "ruff";
+        version = "2026.98.0";
+        hash = "sha256-hSal8N1kuh1/a7huM7iecF/fe8oyMVCaRaf2DMBM3W0=";
+        arch = "linux-x64";
+      })
     ];
     settings = { };
   };
 
   javaLayer = {
-    extensions = with pkgs.vscode-extensions; [
-      redhat.java
+    extensions = [
+      (mkPinnedExtension {
+        publisher = "redhat";
+        name = "java";
+        version = "1.58.0";
+        hash = "sha256-0BGO8WfVmDQ4CLzPPqVOJI0qGrKX3ALgCybn6+ydDMQ=";
+      })
     ];
     settings = { };
   };
 
   bazelLayer = {
-    extensions = with pkgs.vscode-extensions; [
-      bazelbuild.vscode-bazel
+    extensions = [
+      (mkPinnedExtension {
+        publisher = "bazelbuild";
+        name = "vscode-bazel";
+        version = "0.15.1";
+        hash = "sha256-mV79c8jq8xU+Yesv7VH1xJQevORvLyYDYPPhTc6tmlI=";
+      })
     ];
     settings = {
       "protoc"."options" = [ "--proto_path=\${workspaceRoot}/proto" ];
@@ -217,8 +285,13 @@ let
   };
 
   terraformLayer = {
-    extensions = with pkgs.vscode-extensions; [
-      hashicorp.terraform
+    extensions = [
+      (mkPinnedExtension {
+        publisher = "hashicorp";
+        name = "terraform";
+        version = "2.40.0";
+        hash = "sha256-PXcKAo8YgF3f5If0uNNMEm6nmFQ+7w0IKx6qBmyZA8w=";
+      })
     ];
     settings = { };
   };
@@ -316,6 +389,7 @@ in
       nixLayer
       pythonLayer
       rustLayer
+      specLayer
       terraformLayer
       ;
   };
