@@ -112,4 +112,15 @@
 
       };
   };
+
+  config.substrate.modules.ai.clients.skills.jujutsu = {
+    tags = [
+      "profile:ai"
+      "core:tools:version-control"
+    ];
+
+    homeManager = {
+      hdwlinux.ai.clients.skills.jujutsu = ./skill;
+    };
+  };
 }
