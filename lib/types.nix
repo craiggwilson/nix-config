@@ -32,7 +32,7 @@
               "draft"
             ];
             default = "model";
-            description = "How llama.cpp should use the downloaded file.";
+            description = "How the inference backend should use the downloaded file.";
           };
           sha256 = lib.mkOption {
             type = lib.types.str;

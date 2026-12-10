@@ -47,6 +47,10 @@
           '';
         };
 
+        llamaCppModels = lib.filterAttrs (
+          _: model: lib.elem "llama-cpp" model.backends
+        ) config.hdwlinux.ai.llm.models;
+
         presets = {
           "*" = {
             # Keep the load-time compute buffer small enough to fit 4B/7B models on GPU.
@@ -65,7 +69,7 @@
             model-draft = (lib.findFirst (f: f.role == "draft") null v.paths).path;
           }
           // (v.settings.llama-cpp or { })
-        ) config.hdwlinux.ai.llm.models;
+        ) llamaCppModels;
 
         modelsIni = pkgs.writeText "llama-cpp-models.ini" (lib.generators.toINI { } presets);
       in
@@ -99,6 +103,8 @@
           };
 
           users.groups.llama-cpp = { };
+
+          networking.firewall.allowedTCPPorts = [ cfg.port ];
 
           systemd.services.llama-cpp = {
             description = "LLaMA C++ server";

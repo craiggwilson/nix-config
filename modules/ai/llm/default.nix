@@ -7,11 +7,15 @@ in
     tags = [ "service:ai:llm" ];
 
     nixos =
-      { lib, pkgs, ... }:
+      {
+        lib,
+        pkgs,
+        ...
+      }:
       let
         fileType = types.file lib;
 
-        fetchGGUF =
+        fetchModelFiles =
           model:
           let
             filePaths = lib.map (f: {
@@ -22,7 +26,7 @@ in
               };
             }) model.files;
 
-            linkFarmDir = pkgs.linkFarm "gguf-${lib.replaceStrings [ ":" ] [ "-" ] model.name}" filePaths;
+            linkFarmDir = pkgs.linkFarm "model-${lib.replaceStrings [ ":" ] [ "-" ] model.name}" filePaths;
           in
           lib.map (x: {
             inherit (x) name role;
@@ -32,20 +36,33 @@ in
       {
         options.hdwlinux.ai.llm = {
           models = lib.mkOption {
-            description = "The gguf models that should be available locally.";
+            description = "The models that should be available locally.";
             type = lib.types.attrsOf (
               lib.types.submodule (
                 { name, config, ... }:
                 {
                   options = {
                     name = lib.mkOption {
-                      description = "The id of the model on hugging face.";
+                      description = "The configured model ID.";
                       type = lib.types.str;
                       default = name;
                     };
                     type = lib.mkOption {
-                      description = "The url to download the model.";
-                      type = lib.types.enum [ "gguf" ];
+                      description = "Artifact format and loader family: GGUF for llama.cpp or .ninfer for NInfer.";
+                      type = lib.types.enum [
+                        "gguf"
+                        "ninfer"
+                      ];
+                    };
+                    backends = lib.mkOption {
+                      description = "Inference services that may load this model. An empty list keeps the model listed but neither downloads nor serves it.";
+                      type = lib.types.listOf (
+                        lib.types.enum [
+                          "llama-cpp"
+                          "ninfer"
+                        ]
+                      );
+                      default = [ "llama-cpp" ];
                     };
                     categories = lib.mkOption {
                       description = "Alias categories this model should be used for (e.g., coding, reasoning, small).";
@@ -69,7 +86,7 @@ in
                       description = "The paths of the downloaded files.";
                       readOnly = true;
                       type = lib.types.listOf (lib.types.attrsOf lib.types.str);
-                      default = fetchGGUF config;
+                      default = fetchModelFiles config;
                     };
                   };
                 }

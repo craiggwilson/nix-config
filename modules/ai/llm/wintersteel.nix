@@ -36,18 +36,6 @@ let
     name = "mtp-Qwen4-35B-A3B-Q4_0.gguf";
     sha256 = "65db70f620a446b38b027c5e74ae6414b4a082b0fb357fc2d92cdd245f1256e5";
   };
-  qwen4Settings = {
-    fit = "off";
-    flash-attn = true;
-    # 512K/slot grew the worker's real footprint to ~92 GiB, far past the
-    # router's ~59 GiB measurement, so co-loaded models OOM-killed the unit.
-    # 256K/slot keeps measured ≈ real on the Spark's 121 GiB unified memory.
-    kv-unified-per-slot = 262144;
-    load-mode = "none";
-    load-on-startup = false;
-    n-gpu-layers = "all";
-    parallel = 3;
-  };
 in
 {
   config.substrate.modules.ai.llm.wintersteel = {
@@ -58,39 +46,55 @@ in
 
     nixos = {
       config.hdwlinux.ai.llm.models = {
-        "Qwen3-8B-Q8_0" = {
-          type = "gguf";
-          categories = [ "fast" ];
-          settings.llama-cpp = {
-            fit = "off";
-            flash-attn = true;
-            kv-unified-per-slot = 40960;
-            load-mode = "none";
-            n-gpu-layers = "all";
-            parallel = 2;
-          };
-          files = [
-            {
-              type = "huggingface";
-              repo = "Qwen/Qwen3-8B-GGUF";
-              name = "Qwen3-8B-Q8_0.gguf";
-              sha256 = "408b955510e196121c1c375201744783b5c9a43c7956d73fc78df54c66e883d6";
-            }
-          ];
-        };
-
-        "Qwen4-35B-A3B-Q4_K_M-MTP" = {
-          type = "gguf";
+        "Qwen4-35B-A3B-NInfer" = {
+          # The model ID ninfer-serve presents to API clients.
+          name = "qwen4-35b-a3b";
+          type = "ninfer";
+          backends = [ "ninfer" ];
           categories = [
             "coding"
             "long-context"
             "reasoning"
           ];
           priority = 15;
-          settings.llama-cpp = qwen4Settings // {
-            spec-draft-n-max = 3;
-            spec-type = "draft-mtp";
+          settings.ninfer = {
+            model = {
+              vision = true;
+            };
+            engine = {
+              max_context = 500000;
+              max_concurrency = 3;
+              kv_dtype = "fp8";
+              linear_state_dtype = "fp32";
+              ple_placement = "auto";
+              context_capacity = "24GiB";
+              memory_headroom = "1GiB";
+              prefill_chunk = 4096;
+              cuda_graph = true;
+            };
+            speculative = {
+              backend = "dflash2";
+              draft_tokens = 7;
+              proposal_head = "optimized";
+            };
+            vision = {
+              memory_budget = "1GiB";
+            };
           };
+          files = [
+            {
+              type = "huggingface";
+              repo = "neroued/Qwen4-35B-A3B-NInfer";
+              name = "qwen4_35b_a3b.ninfer";
+              sha256 = "7bc003cc38e087cd948caba1e297236577c14c076fbd853503aee3589530c072";
+            }
+          ];
+        };
+
+        # Listed for reference only; no backend references it, so it is not downloaded.
+        "Qwen4-35B-A3B-Q4_K_M-MTP" = {
+          type = "gguf";
+          backends = [ ];
           files = qwen4Files ++ [ qwen4MtpFile ];
         };
 
