@@ -95,6 +95,9 @@ export default class Spaces extends View {
     this.navReading = new Set(); // machineKey -> a file read is in flight
     this.navWriting = new Set(); // machineKey -> a file write is in flight
     this.navDirty = new Set(); // machineKey -> cache ahead of its file
+    // OMO-slim's sub-agent panes: parked on sight (see checkNew).
+    this.parking = new Set();
+    this.paneSeen = {};
     this.machines = [];
     this.reconnecting = JSON.parse(localStorage.getItem("machines.reconnecting") ?? "{}");
     for (const state of Object.values(this.reconnecting)) state.busy = false;
@@ -306,10 +309,31 @@ export default class Spaces extends View {
     const now = Date.now();
     this.migrateLegacy();
     const sp = spaces();
+    const ps = panes();
+    this.parkSubagentPanes(now, ps);
     for (const s of sp) if (!this.shown.has(s.id)) this.born[s.id] ??= now;
-    const due = this.due(now, sp, panes());
+    const due = this.due(now, sp, ps);
     if (due.size) this.refreshGit(due, cx);
     if (sp.some((s) => !this.shown.has(s.id)) || this.orderingDue(now)) cx.notify();
+  }
+
+  // OMO-slim keeps its sub-agent terminals into panes; they belong in the
+  // lists, not the grid. Park each one (the pane goes, the terminal keeps
+  // running and stays listed under its parent — clicking peeks). The 10s
+  // delay matters: OMO verifies the pane for ~2s after keeping it and kills
+  // the sub-agent when that check fails, so parking earlier is lethal.
+  parkSubagentPanes(now, ps) {
+    for (const terminal of terminals()) {
+      if (!terminal.parent || this.parking.has(terminal.address)) continue;
+      if (!ps.some((p) => p.terminal === terminal.address)) {
+        delete this.paneSeen[terminal.address];
+        continue;
+      }
+      const seen = (this.paneSeen[terminal.address] ??= now);
+      if (now - seen < 10000) continue;
+      this.parking.add(terminal.address);
+      run("terminal.park", { terminal: terminal.address });
+    }
   }
 
   // Places whose git could have changed: new ones (a new space, a cd), where a
@@ -548,7 +572,7 @@ export default class Spaces extends View {
         .rounded(8).border_1().border_color(agent.focused ? t.accent : "#00000000")
         .when(agent.focused, el => el.bg(t.selected)).text_color(t.foreground)
         .hover(el => el.border_color(agent.focused ? t.accent : t.border).bg(agent.focused ? t.selected : t.hover))
-        .on_click(() => run("pane.focus", { pane: agent.pane }))
+        .on_click(() => agent.pane ? run("pane.focus", { pane: agent.pane }) : run("terminal.peek", { terminal: agent.address }))
         .child(div().size(6).flex_none().rounded(3).bg(t[agent.status] ?? t.dim))
         .child(v_flex().flex_1().min_w(0).gap(1)
           .child(div().truncate().text_size(11.5).font_medium().text_color(t.foreground).tooltip(agentSession(agent)).child(agentSession(agent)))

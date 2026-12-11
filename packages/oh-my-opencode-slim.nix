@@ -51,13 +51,6 @@
     pkgs.stdenvNoCC.mkDerivation {
       inherit pname version src;
 
-      # herdr-app 0.1.20 has terminal.keep (place) but no pane.size_managed,
-      # so upstream's explicit-placement gate never opens and sub-agents land
-      # in a horizontal row. This patch places them via terminal.keep in a
-      # two-column grid instead. Drop when herdr ships pane.size_managed and
-      # upstream retargets.
-      patches = [ ./oh-my-opencode-slim-herdr-grid.patch ];
-
       nativeBuildInputs = [
         pkgs.bun
         pkgs.nodejs

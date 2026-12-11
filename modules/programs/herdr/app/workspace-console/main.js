@@ -1,6 +1,6 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, exec, home, readTextFile, run, theme, spaces, shared, setShared } from "herdr";
+import { agents, terminals, exec, home, readTextFile, run, theme, spaces, shared, setShared } from "herdr";
 import { metadataDetails, metadataForAgent, parseMetadata } from "./metadata.js";
 
 const MODES = ["Team", "Asks", "Reviews"];
@@ -114,8 +114,80 @@ export default class WorkspaceConsole extends View {
     }
   }
 
+  // The Team card: the agent row with its sub-agent list inside, the way the
+  // sidebar's workspace cards nest them.
+  teamCard(agent, t, byAddress, depth = 0) {
+    return v_flex().id(`console-team-${agent.address}`).flex_none().ml(10 * depth).mb(2).p(4).gap(2)
+      .border_1().rounded(10)
+      .border_color(agent.focused ? t.accent : t.border)
+      .bg(agent.focused ? t.selected : t.surface)
+      .hover(el => el.bg(agent.focused ? t.selected : t.raised))
+      .children([
+        this.agentHeader(agent, t),
+        ...this.agentChildren(agent, t, byAddress),
+      ]);
+  }
+
+  agentHeader(agent, t) {
+    const space = spaces().find(item => item.id === agent.space
+      && (item.machine ?? null) === machineOf(agent));
+    const place = [space?.name ?? agent.space_name ?? "", machineOf(agent) ?? "This computer"].filter(Boolean).join(" · ");
+    const runtime = agentRuntime(agent);
+    const details = metadataDetails(metadataForAgent(this.metadata[agent.address], agent));
+    return h_flex().id(`console-agent-${agent.address}`).min_h(details ? 60 : 48).flex_none()
+      .px(7).py(4).gap(10).items_center().rounded(8)
+      .hover(el => el.bg(t.hover))
+      .on_click(() => this.focus(agent))
+      .child(v_flex().flex_1().min_w(0).gap(2)
+        .child(div().truncate().text_size(13).font_medium().text_color(t.foreground)
+          .tooltip(sessionName(agent)).child(sessionName(agent)))
+        .child(div().truncate().text_size(11).text_color(t.dim).tooltip([runtime, place].filter(Boolean).join(" · "))
+          .child([runtime, place].filter(Boolean).join(" · ")))
+        .when(Boolean(details), el => el.child(h_flex().min_w(0).items_center().text_size(10)
+          .tooltip(details.tooltip)
+          .children(details.parts.flatMap((part, index) => [
+            ...(index > 0 ? [div().flex_none().text_color(t.muted).child(" · ")] : []),
+            (index > 0 ? div().flex_none() : div().min_w(0).truncate())
+              .text_color(toneColor(t, part.tone)).child(part.text),
+          ])))))
+      .child(div().flex_none().rounded(6).px(7).py(4).text_size(10.5).text_color(statusColor(t, agent.status))
+        .bg(statusColor(t, agent.status) + "20").child(agent.status))
+      .child(svg("mods/workspace-chrome/chevron-right.svg").size(12).flex_none().text_color(t.dim));
+  }
+
   focus(agent) {
+    // Kept agents have panes; paneless ones (sub-agents, parked) peek over the tab.
     if (agent?.pane) run("pane.focus", { pane: agent.pane });
+    else run("terminal.peek", { terminal: agent.address });
+  }
+
+  // A child that reports as an agent renders as a nested card; the rest are
+  // delegates that peek on click.
+  agentChildren(agent, t, byAddress, depth = 0) {
+    if (depth > 4) return [];
+    const at = agent.address.indexOf("/");
+    const rows = [];
+    for (const child of this.childOf.get(at === -1 ? agent.address : agent.address.slice(at + 1)) ?? []) {
+      const nested = byAddress.get(child.address);
+      if (nested) {
+        rows.push(this.teamCard(nested, t, byAddress, depth + 1));
+      } else {
+        rows.push(this.delegateRow(child, t, depth), ...this.agentChildren({ address: child.address }, t, byAddress, depth + 1));
+      }
+    }
+    return rows;
+  }
+
+  delegateRow(terminal, t, depth = 0) {
+    const title = (terminal.name ?? "").replace(/^\s*OC \| /, "").trim();
+    const label = title && !/^open.?code$/i.test(title) ? title : terminal.template || "Delegate";
+    const bad = terminal.status === "blocked" || terminal.status === "error";
+    return h_flex().id(`console-delegate-${terminal.address}`).h(26).flex_none().ml(12 + 14 * depth).mr(2).px(8).gap(6).items_center()
+      .rounded(7).bg(t.canvas).text_size(11).text_color(bad ? t.blocked : t.muted)
+      .hover(el => el.bg(t.hover).text_color(t.foreground))
+      .on_click(() => run("terminal.peek", { terminal: terminal.address }))
+      .child(div().text_color(t.dim).child("↳"))
+      .child(div().flex_1().min_w(0).truncate().child(label));
   }
 
   agentRow(agent, t, ask = false) {
@@ -251,6 +323,26 @@ export default class WorkspaceConsole extends View {
     const t = theme();
     const mode = modeOf();
     const all = agents();
+    // Sub-agent terminals per parent, from the live tree — the same nested
+    // list the sidebar shows. Remote terminals parent to the core-local id,
+    // so match on the id without the machine prefix.
+    this.childOf = new Map();
+    for (const terminal of terminals().filter(item => item.state === "live")) {
+      if (!terminal.parent) continue;
+      const at = terminal.parent.indexOf("/");
+      const key = at === -1 ? terminal.parent : terminal.parent.slice(at + 1);
+      const list = this.childOf.get(key) ?? [];
+      list.push(terminal);
+      this.childOf.set(key, list);
+    }
+    const byAddress = new Map(all.map(agent => [agent.address, agent]));
+    const terminalOf = new Map(terminals().filter(item => item.state === "live").map(item => [item.address, item]));
+    // Agents whose terminal is a child of another known agent render nested
+    // inside that agent's card, not as their own top-level entry.
+    const nestedAgents = new Set(all.filter(agent => {
+      const parent = terminalOf.get(agent.address)?.parent;
+      return parent && byAddress.has(parent);
+    }).map(agent => agent.address));
     const sorted = [...all].sort((a, b) => (machineOf(a) ?? "").localeCompare(machineOf(b) ?? "")
       || rankOf(b) - rankOf(a)
       || (b.seq ?? 0) - (a.seq ?? 0) // same rank: most recently changed first (MRU)
@@ -310,7 +402,9 @@ export default class WorkspaceConsole extends View {
             .child(svg(`mods/workspace-chrome/${group.machine ? "server" : "monitor"}.svg`).size(12).flex_none())
             .child(div().flex_1().child(group.machine ?? "This computer"))
             .child(div().text_size(10).child(String(group.members.length))),
-          ...group.members.map(agent => this.agentRow(agent, t)),
+          ...group.members.filter(agent => !nestedAgents.has(agent.address)).flatMap(agent => [
+            this.teamCard(agent, t, byAddress),
+          ]),
         ]))))
       .when(mode === "Reviews", el => el.child(this.reviewsBody(t)));
   }
