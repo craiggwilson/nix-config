@@ -8,12 +8,12 @@
     homeManager =
       { lib, ... }:
       let
-        # Work host routes aliases through Grove (the AI Gateway upstream;
-        # providers auto-provisioned by the grove-gateway OpenCode plugin) and
-        # directly to fireworks.ai for open-source models. ai-gateway-* model
-        # keys come from the plugin's catalog (models.jsonc upstream). No
-        # deepseek: it is being retired for us. Fireworks "latest" routers
-        # track the current generation (GLM 5.3, Kimi K3.1 Pro).
+        # Work host biases toward open-weight models on Fireworks Spot routers
+        # (50% off Standard), falling through other Spot routers, then Flex
+        # (50% off, slower, no 429s), then full-rate models (Grove for GLM,
+        # Fireworks Standard for Qwen4 Max), and finally GitHub Copilot
+        # (cheapest for Claude/OpenAI under MongoDB's contract).
+        # No deepseek: it is being retired for us.
         mk = provider: model: { inherit provider model; };
         fw = model: mk "fireworks-ai" "accounts/fireworks/models/${model}";
         router = model: mk "fireworks-ai" "accounts/fireworks/routers/${model}";
@@ -23,62 +23,75 @@
           aliases = lib.mkDefault {
             analysis = {
               models = [
-                (fw "kimi-k3p1-pro")
-                (mk "ai-gateway-misc" "fw-kimi-k3")
-                (mk "ai-gateway-anthropic" "claude-opus-5-5")
-                (mk "ai-gateway-openai" "gpt-6.1-sol")
+                (router "qwen4-max-spot")
+                (router "glm-5p3-spot")
+                (router "glm-5p3-flex")
+                (fw "qwen4-max")
+                (router "kimi-k3p1-pro-spot")
+                (mk "github-copilot" "gemini-4-neon")
               ];
             };
             balanced = {
               models = [
-                (router "glm-latest")
-                (mk "ai-gateway-anthropic" "claude-sonnet-5-5")
+                (router "glm-5p3-spot")
+                (router "glm-5p3-flex")
+                (mk "ai-gateway-misc" "fw-glm-5.3")
+                (mk "github-copilot" "gpt-6.1-terra")
               ];
             };
             code-review = {
               models = [
-                (router "glm-latest")
+                (router "glm-5p3-spot")
+                (router "glm-5p3-flex")
                 (mk "ai-gateway-misc" "fw-glm-5.3")
-                (mk "ai-gateway-openai" "gpt-6.1-sol")
-                (fw "kimi-k3p1-pro")
+                (router "qwen4-max-spot")
+                (mk "github-copilot" "mai-code-2")
               ];
             };
             coding = {
               models = [
-                (fw "kimi-k3p1-pro")
-                (mk "ai-gateway-misc" "fw-kimi-k3")
-                (mk "ai-gateway-openai" "gpt-6.1-sol")
-                (mk "ai-gateway-openai" "gpt-5.3-codex")
+                (router "qwen4-max-spot")
+                (router "glm-5p3-spot")
+                (router "glm-5p3-flex")
+                (fw "qwen4-max")
+                (mk "github-copilot" "mai-code-2")
               ];
             };
             fast = {
               models = [
-                (router "glm-flash-latest")
+                (router "glm-5p3-flash-spot")
+                (router "glm-5p3-flash-flex")
+                (mk "ai-gateway-misc" "fw-glm-5.3-flash")
                 (mk "ai-gateway-openai" "gpt-6-luna")
-                (mk "ai-gateway-openai" "gpt-5.4-mini")
-                (mk "ai-gateway-anthropic" "claude-haiku-4-5")
+                (mk "github-copilot" "claude-haiku-5.5")
               ];
             };
             orchestration = {
               models = [
-                (mk "ai-gateway-anthropic" "claude-opus-5-5")
-                (mk "ai-gateway-openai" "gpt-6.1-sol")
-                (fw "qwen3p8-max")
+                (router "qwen4-max-spot")
+                (router "glm-5p3-spot")
+                (router "glm-5p3-flex")
+                (fw "qwen4-max")
+                (mk "ai-gateway-misc" "fw-glm-5.3")
+                (mk "github-copilot" "claude-sonnet-5.5")
               ];
             };
             research = {
               models = [
+                (router "glm-5p3-flash-spot")
+                (router "glm-5p3-flash-flex")
+                (mk "ai-gateway-misc" "fw-glm-5.3-flash")
                 (mk "ai-gateway-openai" "gpt-6-luna")
-                (mk "ai-gateway-openai" "gpt-6.1-sol")
-                (mk "ai-gateway-misc" "fw-glm-5.3")
-                (router "glm-latest")
+                (router "glm-5p3-spot")
               ];
             };
             writing = {
               models = [
-                (mk "ai-gateway-openai" "gpt-6-luna")
-                (mk "ai-gateway-openai" "gpt-5.5")
-                (fw "kimi-k3p1-pro")
+                (router "glm-5p3-flash-spot")
+                (router "glm-5p3-flash-flex")
+                (mk "ai-gateway-misc" "fw-glm-5.3-flash")
+                (mk "github-copilot" "claude-haiku-5.5")
+                (mk "ai-gateway-misc" "fw-glm-5.3")
               ];
             };
           };
@@ -104,6 +117,10 @@
             fireworks-ai = {
               builtin = true;
               displayName = "Fireworks AI";
+            };
+            github-copilot = {
+              builtin = true;
+              displayName = "GitHub Copilot";
             };
           };
         };
