@@ -45,9 +45,10 @@ const SECTIONS = "workspace-nav.sections"; // every machine's folders and assign
 const FOLDED_FOLDERS = "workspace-nav.folders.folded";
 const UNFILED = "__unfiled__";
 const machineKey = (machine) => machine ?? "";
-// A space files under its checkout folder: intrinsic to the machine's
-// projects, so grouping survives core rebuilds (which mint new space ids).
-const spaceKey = (space) => space.folder ?? null;
+// A space files under its own id — the one key unique to it. Filing under the
+// checkout folder instead makes every space started in one directory a
+// bundle: moving any of them moves them all.
+const spaceKey = (space) => space.id;
 const emptyNavState = () => ({ folders: [], assignments: {} });
 const agentSession = (agent) => {
   const tab = (agent.tab_name ?? "").trim();
@@ -158,7 +159,7 @@ export default class Spaces extends View {
 
   moveSpace(spaceId, folderId) {
     const space = spaces().find(item => item.id === spaceId);
-    if (!space?.folder) return;
+    if (!space) return;
     const state = this.section(space.machine ?? null);
     if (folderId !== UNFILED && !state.folders.some(item => item.id === folderId)) return;
     const key = spaceKey(space);
@@ -211,7 +212,8 @@ export default class Spaces extends View {
       const folder = machineFolders.find(item => item.id === p.folderId);
       if (!folder) return v_flex().p(16).child("That folder no longer exists.");
       const rename = () => { close(); this.openFolderDialog("rename", { machine: p.machine, folderId: folder.id, name: folder.name }); };
-      const count = Object.values(state.assignments).filter(id => id === folder.id).length;
+      const live = new Set(spaces().filter(s => (s.machine ?? null) === (machine ?? null)).map(s => s.id));
+      const count = Object.entries(state.assignments).filter(([key, id]) => id === folder.id && live.has(key)).length;
       return v_flex().w_full().h_full().p(14).gap(9).bg(t.popover).text_color(t.foreground)
         .child(div().text_size(14).font_semibold().child(folder.name))
         .child(this.dialogButton("folder-rename", "Rename folder…", t, rename))
