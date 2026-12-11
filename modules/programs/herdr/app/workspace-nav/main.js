@@ -70,6 +70,13 @@ export function tone(t, status) {
 
 export default class Spaces extends View {
   init(_props, cx) {
+    // Folder dialogs are separate copies of this view and render without the
+    // sidebar's state, but read and write the same sections: load them here,
+    // before the dialog's early return.
+    this.sections = (() => { try { return JSON.parse(localStorage.getItem(NAV_SECTIONS) ?? "{}"); } catch { return {}; } })();
+    this.navReading = new Set(); // machineKey -> a file read is in flight
+    this.navWriting = new Set(); // machineKey -> a file write is in flight
+    this.navDirty = new Set(); // machineKey -> cache ahead of its file
     if (props()?.folderDialog) {
       this.initFolderDialog(cx);
       return;
@@ -91,10 +98,6 @@ export default class Spaces extends View {
     this.hoveredSpace = null;
     this.hoveredFolder = null;
     this.foldedFolders = new Set(JSON.parse(localStorage.getItem(FOLDED_FOLDERS) ?? "[]"));
-    this.sections = (() => { try { return JSON.parse(localStorage.getItem(NAV_SECTIONS) ?? "{}"); } catch { return {}; } })();
-    this.navReading = new Set(); // machineKey -> a file read is in flight
-    this.navWriting = new Set(); // machineKey -> a file write is in flight
-    this.navDirty = new Set(); // machineKey -> cache ahead of its file
     // OMO-slim's sub-agent panes: parked on sight (see checkNew).
     this.parking = new Set();
     this.paneSeen = {};
