@@ -1,12 +1,15 @@
 // Workspace spaces: stable colored avatars, worktrees under their checkout,
-// grouped by machine when more than one is known. After a space's name, the repo
+// grouped by machine when more than one is known. Folder grouping lives in a
+// small file on each machine (see state.js), so an arrangement made in any
+// window applies to the machine that owns the spaces. After a space's name, the repo
 // its first terminal is in now, only where unusual: branch, ahead/behind. Agent state lives in the agents list, not here. Click to
 // switch, right-click for its menu, drag to reorder.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { agents, terminals, spaces, machines, panes, run, openOverlay, closeOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, readTextFile, props } from "herdr";
+import { agents, terminals, spaces, machines, panes, run, openOverlay, closeOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, readTextFile, props, checking } from "herdr";
 import { folderOwner } from "./ownership.js";
+import { fromFileState, shQuote, toFileState } from "./state.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -38,11 +41,15 @@ const FALLBACK = 60000;
 // What a stored color name looks like on an avatar (the same in every mod
 // that draws space avatars): one strong color per hue, light and dark alike.
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
-const NAV_STATE = "workspace-nav.state";
+const NAV_STATE = "workspace-nav.state"; // pre-file blob, read once for migration
+const NAV_SECTIONS = "workspace-nav.sections"; // localStorage mirror of every machine's file
+const STATE_FILE = "$HOME/.local/state/herdr/workspace-nav.json";
 const FOLDED_FOLDERS = "workspace-nav.folders.folded";
 const UNFILED = "__unfiled__";
 const machineKey = (machine) => machine ?? "";
-const spaceKey = (space) => JSON.stringify([space.machine ?? null, space.id]);
+// A space files under its checkout folder: intrinsic to the machine's
+// projects, so grouping survives core rebuilds (which mint new space ids).
+const spaceKey = (space) => space.folder ?? null;
 const emptyNavState = () => ({ folders: [], assignments: {} });
 const agentSession = (agent) => {
   const tab = (agent.tab_name ?? "").trim();
@@ -84,12 +91,17 @@ export default class Spaces extends View {
     this.hoveredSpace = null;
     this.hoveredFolder = null;
     this.foldedFolders = new Set(JSON.parse(localStorage.getItem(FOLDED_FOLDERS) ?? "[]"));
+    this.sections = (() => { try { return JSON.parse(localStorage.getItem(NAV_SECTIONS) ?? "{}"); } catch { return {}; } })();
+    this.navReading = new Set(); // machineKey -> a file read is in flight
+    this.navWriting = new Set(); // machineKey -> a file write is in flight
+    this.navDirty = new Set(); // machineKey -> cache ahead of its file
     this.machines = [];
     this.reconnecting = JSON.parse(localStorage.getItem("machines.reconnecting") ?? "{}");
     for (const state of Object.values(this.reconnecting)) state.busy = false;
     this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]"));
     this.refreshMachines(cx);
-    cx.timer.every(15000, cx => this.refreshMachines(cx));
+    this.refreshNav(cx);
+    cx.timer.every(15000, cx => { this.refreshMachines(cx); this.refreshNav(cx); });
     // Refresh only when the refs could have changed (see `due`).
     cx.timer.every(250, (cx) => this.checkNew(cx));
   }
@@ -105,52 +117,132 @@ export default class Spaces extends View {
     }
   }
 
-  navState() {
-    const value = shared(NAV_STATE);
-    return value && Array.isArray(value.folders) && value.assignments ? value : emptyNavState();
+  section(m) {
+    return this.sections[machineKey(m)] ?? emptyNavState();
   }
 
-  saveNavState(state) {
-    setShared(NAV_STATE, state);
+  // Grouping lives in a file on the machine whose spaces it arranges, so every
+  // window shows the same folders and a change lands on the owner. The
+  // localStorage mirror renders instantly, and while the machine is away.
+  saveSection(m, state) {
+    if (checking()) return;
+    const key = machineKey(m);
+    this.sections[key] = state;
+    localStorage.setItem(NAV_SECTIONS, JSON.stringify(this.sections));
+    this.navDirty.add(key);
+    this.flushNav(m);
+  }
+
+  flushNav(m) {
+    const key = machineKey(m);
+    if (!this.navDirty.has(key) || this.navWriting.has(key)) return;
+    this.navDirty.delete(key);
+    this.navWriting.add(key);
+    const payload = shQuote(JSON.stringify(toFileState(this.section(m))));
+    const script = `mkdir -p "$HOME/.local/state/herdr" && printf %s ${payload} > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "${STATE_FILE}"`;
+    (async () => {
+      let away = false;
+      try {
+        const r = await exec("sh", ["-c", script], { on: m });
+        if (r.code !== 0) this.navDirty.add(key);
+      } catch {
+        away = true; // unreachable: the tick writes it once it answers
+        this.navDirty.add(key);
+      }
+      this.navWriting.delete(key);
+      if (!away && this.navDirty.has(key)) this.flushNav(m);
+    })();
+  }
+
+  // One look at each connected machine's file — local too, since another
+  // window may have arranged this machine's spaces.
+  refreshNav(cx) {
+    if (checking()) return;
+    for (const key of [...this.navDirty]) this.flushNav(key === "" ? null : key);
+    const targets = [null, ...this.machines.filter((m) => m.state === "connected").map((m) => m.name)];
+    for (const m of targets) {
+      const key = machineKey(m);
+      if (this.navReading.has(key) || this.navWriting.has(key) || this.navDirty.has(key)) continue;
+      this.navReading.add(key);
+      cx.spawn(async (cx) => {
+        try {
+          const r = await exec("sh", ["-c", `cat "${STATE_FILE}" 2>/dev/null`], { on: m });
+          const state = r.code === 0 ? fromFileState(JSON.parse(r.stdout || "null"), m) : null;
+          if (state && JSON.stringify(this.sections[key] ?? null) !== JSON.stringify(state)) {
+            this.sections[key] = state;
+            localStorage.setItem(NAV_SECTIONS, JSON.stringify(this.sections));
+            cx.notify();
+          }
+        } catch {}
+        this.navReading.delete(key);
+      });
+    }
+  }
+
+  // First run on the file model: carry the old shared blob's folders and
+  // assignments into this machine's file. The blob stays behind, stale, so the
+  // previous mod version still shows the grouping it knew.
+  migrateLegacy() {
+    if (checking() || localStorage.getItem("workspace-nav.migrated")) return;
+    const legacy = shared(NAV_STATE);
+    if (!legacy || (!legacy.folders?.length && !Object.keys(legacy.assignments ?? {}).length)) {
+      localStorage.setItem("workspace-nav.migrated", "1");
+      return;
+    }
+    const sp = spaces();
+    if (!sp.length && Object.keys(legacy.assignments ?? {}).length) return; // ids need the space list
+    const state = this.section(null);
+    for (const folder of legacy.folders ?? []) {
+      if (machineKey(folder.machine) === "" && !state.folders.some((f) => f.id === folder.id))
+        state.folders.push({ id: folder.id, machine: null, name: folder.name });
+    }
+    for (const [key, id] of Object.entries(legacy.assignments ?? {})) {
+      try {
+        const [machine, spaceId] = JSON.parse(key);
+        const space = machine ? null : sp.find((s) => s.id === spaceId);
+        if (space?.folder) state.assignments[space.folder] = id;
+      } catch {}
+    }
+    localStorage.setItem("workspace-nav.migrated", "1");
+    this.saveSection(null, state);
   }
 
   saveFolder(cx) {
     const p = props();
     const name = this.folderText.trim();
     if (!name) { this.error = "Enter a folder name."; cx.notify(); return; }
-    const state = this.navState();
-    const machine = machineKey(p.machine);
-    const duplicate = state.folders.some(folder => machineKey(folder.machine) === machine
-      && folder.id !== p.folderId && folder.name.toLocaleLowerCase() === name.toLocaleLowerCase());
+    const m = p.machine ?? null;
+    const state = this.section(m);
+    const duplicate = state.folders.some(folder => folder.id !== p.folderId
+      && folder.name.toLocaleLowerCase() === name.toLocaleLowerCase());
     if (duplicate) { this.error = "A folder with that name already exists on this machine."; cx.notify(); return; }
     if (p.folderDialog === "create") {
-      state.folders.push({ id: `folder-${Date.now().toString(36)}`, machine: p.machine ?? null, name });
+      state.folders.push({ id: `folder-${Date.now().toString(36)}`, machine: m, name });
     } else {
-      const folder = state.folders.find(item => item.id === p.folderId && machineKey(item.machine) === machine);
+      const folder = state.folders.find(item => item.id === p.folderId);
       if (!folder) { this.error = "That folder no longer exists."; cx.notify(); return; }
       folder.name = name;
     }
-    this.saveNavState(state);
+    this.saveSection(m, state);
     closeOverlay(p.overlay);
   }
 
   moveSpace(spaceId, folderId) {
-    const state = this.navState();
     const space = spaces().find(item => item.id === spaceId);
-    if (!space) return;
-    const folder = state.folders.find(item => item.id === folderId && machineKey(item.machine) === machineKey(space.machine));
-    if (folderId !== UNFILED && !folder) return;
+    if (!space?.folder) return;
+    const state = this.section(space.machine ?? null);
+    if (folderId !== UNFILED && !state.folders.some(item => item.id === folderId)) return;
     const key = spaceKey(space);
     if (folderId === UNFILED) delete state.assignments[key];
     else state.assignments[key] = folderId;
-    this.saveNavState(state);
+    this.saveSection(space.machine ?? null, state);
   }
 
   deleteFolder(folderId, machine) {
-    const state = this.navState();
-    state.folders = state.folders.filter(folder => !(folder.id === folderId && machineKey(folder.machine) === machineKey(machine)));
+    const state = this.section(machine ?? null);
+    state.folders = state.folders.filter(folder => folder.id !== folderId);
     for (const [key, id] of Object.entries(state.assignments)) if (id === folderId) delete state.assignments[key];
-    this.saveNavState(state);
+    this.saveSection(machine ?? null, state);
     closeOverlay(props().overlay);
   }
 
@@ -169,10 +261,10 @@ export default class Spaces extends View {
   folderDialog(t) {
     const p = props();
     const close = () => closeOverlay(p.overlay);
-    const state = this.navState();
     const space = p.folderDialog === "move" ? spaces().find(item => item.id === p.spaceId) : null;
     const machine = space ? space.machine : p.machine;
-    const machineFolders = state.folders.filter(folder => machineKey(folder.machine) === machineKey(machine));
+    const state = this.section(machine ?? null);
+    const machineFolders = state.folders;
     if (p.folderDialog === "move") {
       if (!space) return v_flex().p(16).child("This space is no longer available.");
       const choose = (folderId) => { this.moveSpace(space.id, folderId); close(); };
@@ -212,6 +304,7 @@ export default class Spaces extends View {
 
   checkNew(cx) {
     const now = Date.now();
+    this.migrateLegacy();
     const sp = spaces();
     for (const s of sp) if (!this.shown.has(s.id)) this.born[s.id] ??= now;
     const due = this.due(now, sp, panes());
@@ -262,6 +355,14 @@ export default class Spaces extends View {
   refreshMachines(cx) {
     cx.spawn(async cx => {
       try { const r = await hc(["machine", "ls", "--json"]); if (r.code === 0) this.machines = (JSON.parse(r.stdout).machines ?? []).filter((m) => !m.temporary); } catch {}
+      // Sections of machines no longer configured would render as ghosts.
+      const known = new Set(this.machines.map((m) => m.name));
+      let pruned = false;
+      for (const key of Object.keys(this.sections)) {
+        if (key && !known.has(key) && !this.reconnecting[key]) { delete this.sections[key]; pruned = true; }
+      }
+      if (pruned) localStorage.setItem(NAV_SECTIONS, JSON.stringify(this.sections));
+      this.refreshNav(cx);
       cx.notify();
     });
   }
@@ -522,8 +623,7 @@ export default class Spaces extends View {
   grouped(t, collapsed) {
     const rows = this.ordered();
     const draw = (r) => (collapsed ? this.compact(r, t) : this.row(r, t));
-    const nav = this.navState();
-    const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...nav.folders.map(folder => folder.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
+    const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...Object.keys(this.sections).filter(k => k), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
     const loading = m => {
       const layout = machines().find(k => k.name === m)?.layout;
       return layout === "loading" || (!layout && this.machines.some(k => k.name === m && k.state === "connected"))
@@ -533,6 +633,7 @@ export default class Spaces extends View {
     const machineNames = [null, ...remote];
     return machineNames.flatMap((m) => {
       const mine = rows.filter((r) => (r.w.machine ?? null) === m);
+      const nav = this.section(m); // folders and assignments owned by this machine
       const repair = this.reconnecting[m];
       const machine = this.machines.find(k => k.name === m) ?? repair?.machine;
       const connected = !m || machine?.state === "connected";
@@ -578,7 +679,7 @@ export default class Spaces extends View {
       const cell = collapsed ? railCell : (el) => el;
       const assigned = (space) => nav.assignments[spaceKey(space)];
       const folderRows = () => {
-        const folders = nav.folders.filter(folder => machineKey(folder.machine) === machineKey(m));
+        const folders = nav.folders;
         const ownerByRepo = new Map(mine.filter(row => !row.tree && row.g).map(row => [row.g.repo, row]));
         const folderOf = (row) => assigned(folderOwner(row, ownerByRepo).w);
         const sections = folders.map(folder => ({ folder, id: folder.id, name: folder.name }));
@@ -640,7 +741,7 @@ export default class Spaces extends View {
             .child(this.copiedLogin === login ? "Copied" : "Copy")))] : [];
       return [cell(head), ...guidance, ...(folded ? [] : collapsed
         ? (mine.length ? mine.map(draw) : [loading(m) ? loadingRow(m) : cell(empty)])
-        : (mine.length || nav.folders.some(folder => machineKey(folder.machine) === machineKey(m))
+        : (mine.length || nav.folders.length
           ? folderRows()
           : [loading(m) ? loadingRow(m) : cell(empty)]))];
     });
