@@ -1,15 +1,18 @@
 // Workspace spaces: stable colored avatars, worktrees under their checkout,
 // grouped by machine when more than one is known. Folder grouping is one shared
-// blob keyed by machine: every window reads it fresh, so a change shows up
-// everywhere the moment it is made. After a space's name, the repo its first
+// blob keyed by machine: every window on this machine reads it fresh, so a
+// change shows up everywhere the moment it is made. Across machines the blob
+// is a cache — each machine's own file is the source of truth for its section
+// (see sync.js). After a space's name, the repo its first
 // terminal is in now, only where unusual: branch, ahead/behind. Agent state
 // lives in the agents list, not here. Click to switch, right-click for its
 // menu, drag to reorder.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { agents, terminals, spaces, machines, panes, run, openOverlay, closeOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, readTextFile, props, checking } from "herdr";
+import { agents, terminals, spaces, machines, panes, run, openOverlay, closeOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, readTextFile, appHome, writeTextFile, props, checking } from "herdr";
 import { folderOwner } from "./ownership.js";
+import { FILE, assignmentKeys, resolveAssignment, normalizeAssignments, sameSection } from "./sync.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -96,6 +99,11 @@ export default class Spaces extends View {
     this.parking = new Set();
     this.paneSeen = {};
     this.machines = [];
+    // Section replication (see sync.js): last-write stamps per machine key and
+    // remote sections whose push to the owner has not landed yet.
+    this.stamps = {};
+    this.pending = {};
+    this.syncing = false;
     this.reconnecting = JSON.parse(localStorage.getItem("machines.reconnecting") ?? "{}");
     for (const state of Object.values(this.reconnecting)) state.busy = false;
     this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]"));
@@ -127,6 +135,118 @@ export default class Spaces extends View {
   saveSection(m, state) {
     if (checking()) return;
     setShared(SECTIONS, { ...(shared(SECTIONS) ?? {}), [machineKey(m)]: state });
+    this.syncSave(m, state);
+  }
+
+  // Persist a mutation where its owner lives: this machine's section goes to
+  // its canonical file; a remote section is pushed to the owner's file,
+  // queued (this.pending) until the owner answers. The tick retries the queue
+  // and reconciles the local file, so a failed write is never lost.
+  syncSave(m, state) {
+    const key = machineKey(m);
+    const at = Date.now();
+    this.stamps[key] = at;
+    if (m === null) {
+      this.writeLocal(state, at);
+      return;
+    }
+    this.pending[key] = { section: state, at };
+    this.pushSection(m);
+  }
+
+  localFile() {
+    return `${appHome()}/${FILE.split("/").pop()}`;
+  }
+
+  async writeLocal(section, at) {
+    const path = this.localFile();
+    const text = JSON.stringify({ version: 1, updatedAt: at, section });
+    // writeTextFile is a compare-and-swap: a peer's push landing between the
+    // read and the write rejects it. Retry once against the fresh snapshot.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      let expected = null;
+      try { expected = await readTextFile(path); } catch { expected = null; }
+      try { await writeTextFile(path, text, expected); return; } catch { /* stale snapshot */ }
+    }
+    console.warn("workspace-nav: local sections file write rejected; the next tick reconciles it");
+  }
+
+  // One pass per tick, from refreshMachines: reconcile this machine's file,
+  // then for every connected peer push a queued edit or adopt a newer file.
+  // An unreachable machine keeps its cache and queue; the next tick tries again.
+  async syncSections() {
+    if (checking() || this.syncing) return;
+    this.syncing = true;
+    try {
+      try { await this.reconcileLocal(); } catch { /* local file hiccup: peers still sync this tick */ }
+      for (const machine of this.machines) {
+        if (machine.state !== "connected") continue;
+        const key = machineKey(machine.name);
+        try {
+          if (this.pending[key]) await this.pushSection(machine.name);
+          else await this.pullRemote(machine.name);
+        } catch { /* the machine went away mid-tick: nothing lost, retry later */ }
+      }
+    } finally {
+      this.syncing = false;
+    }
+  }
+
+  // This machine's canonical file: seeded from the cache on first run,
+  // rewritten when the cache is newer than the file, adopted when a peer
+  // pushed a newer one (a remote edit of this machine's section).
+  async reconcileLocal() {
+    const text = await readTextFile(this.localFile());
+    const file = text ? JSON.parse(text) : null;
+    const cache = (shared(SECTIONS) ?? {})[machineKey(null)];
+    if (!file) {
+      if (cache) await this.writeLocal(cache, this.stamps[machineKey(null)] ?? Date.now());
+      return;
+    }
+    if ((this.stamps[machineKey(null)] ?? 0) < file.updatedAt) {
+      this.stamps[machineKey(null)] = file.updatedAt;
+      if (!sameSection(cache, file.section)) {
+        setShared(SECTIONS, { ...(shared(SECTIONS) ?? {}), [machineKey(null)]: file.section });
+      }
+    } else if (cache && !sameSection(cache, file.section)) {
+      await this.writeLocal(cache, this.stamps[machineKey(null)] ?? Date.now());
+    }
+  }
+
+  async pullRemote(machine) {
+    const key = machineKey(machine);
+    if (this.pending[key]) return; // the queued edit is newer than anything the owner can show yet
+    const r = await exec("sh", ["-c", `cat ${FILE} 2>/dev/null`], { on: machine, timeout: 15000 });
+    if (r.code !== 0 || !r.stdout) return; // no file on the owner yet: keep the cache
+    const file = JSON.parse(r.stdout);
+    const cache = (shared(SECTIONS) ?? {})[key];
+    if ((this.stamps[key] ?? 0) < file.updatedAt) {
+      this.stamps[key] = file.updatedAt;
+      if (!sameSection(cache, file.section)) {
+        setShared(SECTIONS, { ...(shared(SECTIONS) ?? {}), [key]: file.section });
+      }
+    }
+  }
+
+  async pushSection(machine) {
+    const key = machineKey(machine);
+    const job = this.pending[key];
+    if (!job) return;
+    const payload = JSON.stringify({
+      version: 1,
+      updatedAt: job.at,
+      section: {
+        folders: job.section.folders ?? [],
+        assignments: normalizeAssignments(machine, job.section.assignments ?? {}),
+      },
+    });
+    // Single-quote escape; mkdir+tmp+mv keeps the owner's readers off a
+    // partial file and works before the owner ever ran this mod.
+    const dir = FILE.slice(0, FILE.lastIndexOf("/"));
+    const cmd = `mkdir -p ${dir} && printf %s '${payload.split("'").join("'\\''")}' > ${FILE}.next && mv ${FILE}.next ${FILE}`;
+    const r = await exec("sh", ["-c", cmd], { on: machine, timeout: 15000 });
+    if (r.code === 0) delete this.pending[key];
+    // Non-zero or rejected (owner away): the job stays queued for the next tick.
   }
 
   // One-time carry-over from the file model: the arrangement it kept in the
@@ -165,6 +285,9 @@ export default class Spaces extends View {
     const state = this.section(space.machine ?? null);
     if (folderId !== UNFILED && !state.folders.some(item => item.id === folderId)) return;
     const key = spaceKey(space);
+    // Every form of this space's assignment goes (qualified and owner-plain),
+    // so an unfiled or moved space never resurrects from a stale key.
+    for (const stale of assignmentKeys(space)) delete state.assignments[stale];
     if (folderId === UNFILED) delete state.assignments[key];
     else state.assignments[key] = folderId;
     this.saveSection(space.machine ?? null, state);
@@ -214,8 +337,8 @@ export default class Spaces extends View {
       const folder = machineFolders.find(item => item.id === p.folderId);
       if (!folder) return v_flex().p(16).child("That folder no longer exists.");
       const rename = () => { close(); this.openFolderDialog("rename", { machine: p.machine, folderId: folder.id, name: folder.name }); };
-      const live = new Set(spaces().filter(s => (s.machine ?? null) === (machine ?? null)).map(s => s.id));
-      const count = Object.entries(state.assignments).filter(([key, id]) => id === folder.id && live.has(key)).length;
+      const live = spaces().filter(s => (s.machine ?? null) === (machine ?? null));
+      const count = live.filter(space => resolveAssignment(state.assignments, space) === folder.id).length;
       return v_flex().w_full().h_full().p(14).gap(9).bg(t.popover).text_color(t.foreground)
         .child(div().text_size(14).font_semibold().child(folder.name))
         .child(this.dialogButton("folder-rename", "Rename folder…", t, rename))
@@ -315,6 +438,7 @@ export default class Spaces extends View {
       const kept = Object.fromEntries(Object.entries(all)
         .filter(([key]) => !key || known.has(key) || this.reconnecting[key]));
       if (Object.keys(kept).length !== Object.keys(all).length) setShared(SECTIONS, kept);
+      this.syncSections().catch(() => {});
       cx.notify();
     });
   }
@@ -629,7 +753,9 @@ export default class Spaces extends View {
         .when(!collapsed, el => el.child(svg("mods/workspace-chrome/plus.svg").size(12)).child("New space there"));
       if (!collapsed && rebuilt) return [head];
       const cell = collapsed ? railCell : (el) => el;
-      const assigned = (space) => nav.assignments[spaceKey(space)];
+      // Ids arrive qualified or owner-plain depending on who wrote the entry
+      // (see sync.js); resolveAssignment covers both forms.
+      const assigned = (space) => resolveAssignment(nav.assignments, space);
       const folderRows = () => {
         const folders = nav.folders;
         const ownerByRepo = new Map(mine.filter(row => !row.tree && row.g).map(row => [row.g.repo, row]));
