@@ -316,7 +316,9 @@
 
     homeManager = {
       programs.opencode.settings.plugins = [
-        "@dietrichgebert/ponytail"
+        # Pinned to an exact version: OpenCode leaves a bare plugin name on the
+        # version it first installed, so it never picks up new releases on its own.
+        "@dietrichgebert/ponytail@5.3.3"
       ];
     };
   };
