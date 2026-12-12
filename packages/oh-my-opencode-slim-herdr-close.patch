@@ -1,0 +1,27 @@
+--- a/src/multiplexer/herdr/index.ts
++++ b/src/multiplexer/herdr/index.ts
+@@ -784,6 +784,9 @@
+             spawnTokenMatches:
+               ownership.spawnToken === undefined ||
+               terminal.labels['omosc.spawn'] === ownership.spawnToken,
++            spaceLabelMatches:
++              terminal.labels['herdr.space'] === ownership.spaceId,
++            tabLabelMatches: terminal.labels['herdr.tab'] === ownership.tabId,
+           });
+           return false;
+         }
+@@ -1774,9 +1777,11 @@
+   return (
+     terminal.address === address &&
+     matchesDesktopOwnershipMarkers(terminal, ownership) &&
+-    (ownership.kept === false
+-      ? hasPendingOrExpectedPlacementLabels(terminal, ownership)
+-      : matchesDesktopTerminal(terminal, address, ownership))
++    // The app's keep/place path can leave a kept pane without placement
++    // labels. Unplaced is not reassigned: pending labels mean closing
++    // cannot steal someone else's placement, while labels that exist but
++    // differ still refuse.
++    hasPendingOrExpectedPlacementLabels(terminal, ownership)
+   );
+ }
+ 

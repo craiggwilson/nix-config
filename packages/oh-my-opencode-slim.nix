@@ -13,6 +13,15 @@
         hash = "sha256-njNm7dp2G23rZRIy8thNLOlA112OHDq0LWL0+cudbvY=";
       };
 
+      # The herdr-app keep/place path can leave spawned subagent panes
+      # without herdr.space/herdr.tab placement labels; upstream's close
+      # gate then refuses to reclaim them forever ("changed ownership"
+      # with every logged marker true), so hidden panes pile up for the
+      # life of the orchestrator session. Treat pending placement labels
+      # as closeable, same as the unkept path. Drop when upstream fixes
+      # the gate (still unfixed on master as of 2026-12-12).
+      patches = [ ./oh-my-opencode-slim-herdr-close.patch ];
+
       # Keep the network-dependent installs in a fixed-output derivation. The
       # build needs devDependencies; only production dependencies are shipped.
       deps = pkgs.stdenvNoCC.mkDerivation {
