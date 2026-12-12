@@ -7,6 +7,38 @@
 let
   substrateConfig = config;
 
+  # Escape a value for inclusion in the generated Nix source.
+  nixEscape = value: builtins.replaceStrings [ "\\" "\"" "\${" ] [ "\\\\" "\\\"" "\\\${" ] value;
+
+  # panix evaluates its config file as a Nix module, so render the fleet as
+  # Nix source instead of the YAML that panix <= 0.13 accepted.
+  toNix =
+    indent:
+    let
+      pad = depth: lib.concatStrings (lib.genList (_: "  ") depth);
+    in
+    value:
+    if lib.isAttrs value then
+      if value == { } then
+        "{ }"
+      else
+        let
+          entries = lib.mapAttrsToList (
+            name: entry: "${pad (indent + 1)}\"${nixEscape name}\" = ${toNix (indent + 1) entry};"
+          ) value;
+        in
+        "{\n${lib.concatStringsSep "\n" entries}\n${pad indent}}"
+    else if lib.isList value then
+      "[ ${lib.concatStringsSep " " (map (toNix indent) value)} ]"
+    else if lib.isString value then
+      "\"${nixEscape value}\""
+    else if lib.isBool value then
+      (if value then "true" else "false")
+    else if lib.isInt value then
+      toString value
+    else
+      throw "panix config: unsupported value type";
+
   mkPanixConfig =
     { substrate, domain }:
     let
@@ -16,31 +48,15 @@ let
 
       fqdn = hostname: lib.optionalString (domain != "") "${hostname}.${domain}";
 
-      mkMachine = hostname: {
-        ssh = {
+      # Every host builds its closure on the target machine itself.
+      mkHost = hostname: {
+        build_on = hostname;
+        machines.${hostname}.ssh = {
           hostname = fqdn hostname;
-          username = "deploy";
           identity_file = "~/.ssh/deploy_ed25519";
+          username = "deploy";
         };
       };
-
-      buildMode =
-        hostcfg:
-        if lib.elem "build:local" hostcfg.tags then
-          "local"
-        else if lib.elem "build:remote" hostcfg.tags then
-          "remote"
-        else
-          "remote";
-
-      mkHost =
-        hostname: hostcfg:
-        lib.optionalAttrs (buildMode hostcfg == "remote") {
-          nix.build_mode = "remote";
-        }
-        // {
-          machines.${hostname} = mkMachine hostname;
-        };
     in
     {
       flags = {
@@ -56,12 +72,8 @@ let
       };
 
       fleet = {
-        flakes = {
-          nix-config = {
-            installables = {
-              nixosConfigurations = lib.mapAttrs mkHost systemHosts;
-            };
-          };
+        nix-config = {
+          nixosConfigurations = lib.mapAttrs (hostname: _: mkHost hostname) systemHosts;
         };
       };
     };
@@ -77,19 +89,17 @@ in
       };
 
     homeManager =
-      { config, pkgs, ... }:
+      { config, ... }:
       let
         domain = config.hdwlinux.networking.domain;
       in
       {
-        xdg.configFile."panix/config.yml".source = pkgs.writeText "config.yml" (
-          lib.generators.toYAML { } (mkPanixConfig {
-            inherit (substrateConfig) substrate;
-            inherit domain;
-          })
-        );
+        xdg.configFile."panix/panix.nix".text = toNix 0 (mkPanixConfig {
+          inherit (substrateConfig) substrate;
+          inherit domain;
+        });
 
-        home.sessionVariables.PANIX_CONFIG = "${config.xdg.configHome}/panix/config.yml";
+        home.sessionVariables.PANIX_CONFIG = "${config.xdg.configHome}/panix/panix.nix";
       };
   };
 }

@@ -90,7 +90,7 @@ Custom program modules SHALL preserve their generated integration behavior as we
 #### Scenario: Generate Panix fleet entries
 
 - WHEN a host is not users-only and has users
-- THEN it is eligible for a fleet entry, with remote build mode emitted unless its tags select local build mode
+- THEN it is eligible for a fleet entry that builds its closure on the target machine
 
 #### Scenario: Exclude an ineligible Panix host
 
@@ -109,5 +109,5 @@ Custom program modules SHALL preserve their generated integration behavior as we
 - [Flatpak request example](../../../modules/programs/bambu-studio/default.nix#L2-L7)
 - [Work/personal mail-filter variants](../../../modules/users/craig/mail-filters/default.nix#L445-L490) · [work-specific model instance selection](../../../modules/users/craig/work/models.nix#L2-L24)
 - [Generic maskedemail program](../../../modules/programs/maskedemail/default.nix#L2-L57) · [Craig personal Fastmail token](../../../modules/users/craig/personal/maskedemail.nix#L2-L28) · [Fastmail MCP](../../../modules/users/craig/personal/fastmail-mcp.nix#L2-L15)
-- [Panix host filtering and build modes](../../../modules/programs/panix/default.nix#L13-L43) · [Panix module integration](../../../modules/programs/panix/default.nix#L70-L92)
+- [Panix host filtering and fleet rendering](../../../modules/programs/panix/default.nix#L42-L79) · [Panix module integration](../../../modules/programs/panix/default.nix#L82-L104)
 - [Herdr Core service and linger](../../../modules/users/craig/herdr/core.nix#L11-L40)

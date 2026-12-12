@@ -323,10 +323,6 @@
           "capability:virtualization:podman"
           "capability:virtualization:waydroid"
 
-          # Build mode tags
-          "build:local"
-          "build:remote"
-
           # Core tags
           "core:base"
           "core:networking"
