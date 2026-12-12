@@ -87,6 +87,8 @@ export default class Spaces extends View {
     this.born = {};
     this.pressed = null;
     this.over = null;
+    this.pressedFolder = null;
+    this.overFolder = null;
     this.hoveredSpace = null;
     this.hoveredFolder = null;
     this.foldedFolders = new Set(JSON.parse(localStorage.getItem(FOLDED_FOLDERS) ?? "[]"));
@@ -639,17 +641,54 @@ export default class Spaces extends View {
           const roots = members.filter(row => !row.tree);
           const key = `${m ?? "local"}/${id}`;
           const isFolded = this.foldedFolders.has(key);
-          const header = h_flex().id(`folder-${key}`).h(27).flex_none().ml(6).mr(3).px(7).gap(6).items_center().rounded(7)
+          // A folder drag only ever arranges its own machine's list.
+          const drag = this.pressedFolder && machineKey(this.pressedFolder.machine) === machineKey(m) ? this.pressedFolder : null;
+          const fromIndex = drag ? folders.findIndex((f) => f.id === drag.id) : -1;
+          const toIndex = folders.findIndex((f) => f.id === id);
+          const header = h_flex().id(`folder-${key}`).h(27).flex_none().ml(6).mr(3).px(7).gap(6).items_center().rounded(7).relative()
             .text_size(11).font_medium().text_color(t.muted).hover(el => el.bg(this.hoveredFolder === key ? t.selected : t.hover).text_color(t.foreground))
             .on_hover((on, cx) => { this.hoveredFolder = on ? key : null; cx.notify(); })
+            .when(folder && drag && drag.id === folder.id && this.overFolder !== folder.id, (el) => el.opacity(0.5))
+            .when(folder && drag && drag.id !== folder.id && this.overFolder === folder.id, (el) => el.child(
+              div().absolute().left(0).right(0).h(2).bg(t.accent)
+                .when(fromIndex < toIndex, (line) => line.bottom(0))
+                .when(fromIndex > toIndex, (line) => line.top(0)),
+            ))
+            .on_mouse_down("left", (_e, cx) => {
+              if (!folder) return; // Unfiled is not reorderable
+              this.pressedFolder = { machine: m, id: folder.id };
+              this.overFolder = null;
+              cx.notify();
+            })
+            .on_mouse_move((_e, cx) => {
+              if (!this.pressedFolder || !folder) return;
+              const over = this.pressedFolder.id !== folder.id && machineKey(this.pressedFolder.machine) === machineKey(m) ? folder.id : null;
+              if (this.overFolder !== over) { this.overFolder = over; cx.notify(); }
+            })
           .on_mouse_up("left", (_e, cx) => {
               if (this.pressed !== null) {
                 const source = spaces().find(space => space.id === this.pressed);
                 if (source && machineKey(source.machine) === machineKey(m)) this.moveSpace(source.id, id);
                 this.pressed = null; this.over = null; this.hoveredSpace = null; cx.notify(); return;
               }
-              isFolded ? this.foldedFolders.delete(key) : this.foldedFolders.add(key);
-              localStorage.setItem(FOLDED_FOLDERS, JSON.stringify([...this.foldedFolders]));
+              const dragged = this.pressedFolder;
+              const target = this.overFolder;
+              this.pressedFolder = null;
+              this.overFolder = null;
+              if (dragged && folder && target === folder.id && dragged.id !== folder.id
+                  && machineKey(dragged.machine) === machineKey(m)) {
+                const state = this.section(m);
+                const list = state.folders;
+                const from = list.findIndex((f) => f.id === dragged.id);
+                const to = list.findIndex((f) => f.id === folder.id);
+                if (from !== -1 && to !== -1 && from !== to) {
+                  list.splice(to, 0, list.splice(from, 1)[0]);
+                  this.saveSection(m, state);
+                }
+              } else {
+                isFolded ? this.foldedFolders.delete(key) : this.foldedFolders.add(key);
+                localStorage.setItem(FOLDED_FOLDERS, JSON.stringify([...this.foldedFolders]));
+              }
               cx.notify();
             })
             .on_mouse_down("right", (_e, cx) => {
@@ -825,7 +864,7 @@ export default class Spaces extends View {
         .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6).hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_click(() => run("space.new")).child(svg("mods/workspace-chrome/plus.svg").size(14))))
       .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always")
-        .on_mouse_up("left", (_e, cx) => { this.pressed = null; cx.notify(); })
+        .on_mouse_up("left", (_e, cx) => { this.pressed = null; this.pressedFolder = null; this.overFolder = null; cx.notify(); })
         .children(this.grouped(t, collapsed)));
   }
 }
