@@ -14,16 +14,10 @@ _: {
         pluginDir=$out/lib/node_modules/opencode-keycloak-auth
         mkdir -p "$pluginDir"
         cp -R ./* "$pluginDir/"
-
-        # Keep integration IDs configurable while labeling saved credentials by provider.
-        substituteInPlace "$pluginDir/dist/index.js" \
-          --replace-fail 'integration.name = INTEGRATION_NAME;' 'integration.name = id;' \
-          --replace-fail 'name: "Keycloak",' 'name: id,' \
-          --replace-fail $'    method: { id, type: "oauth", label },\n    authorize,\n    refresh\n  });' $'    method: { id, type: "oauth", label },\n    authorize,\n    refresh,\n    label: () => "Keycloak"\n  });'
       '';
 
       meta = {
-        description = "OpenCode Keycloak OAuth plugin with dynamic provider naming";
+        description = "OpenCode Keycloak OAuth plugin (vanilla npm 1.0.0, unpatched)";
         homepage = "https://www.npmjs.com/package/opencode-keycloak-auth";
         license = pkgs.lib.licenses.mit;
         platforms = pkgs.lib.platforms.unix;
