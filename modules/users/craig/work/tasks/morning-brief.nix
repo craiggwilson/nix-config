@@ -10,6 +10,8 @@
         description = "Senior-staff daily brief: triage open PRs and plan the day";
         schedule = "*-*-* 07:00:00";
         prompt = ./prompts/morning-brief.md;
+        # Unattended run: keep it on the cheap, latency-tolerant tier.
+        model = "fast";
         workingDirectory = "~/Projects/github.com/craiggwilson/kb-work";
         timeout = "2h";
         environment.HINDSIGHT_BANK_ID = "mongodb";

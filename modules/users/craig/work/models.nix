@@ -8,14 +8,16 @@
     homeManager =
       { lib, ... }:
       let
-        # Work host biases toward open-weight models on Fireworks Spot routers
-        # (50% off Standard), falling through other Spot routers, then Flex
-        # (50% off, slower, no 429s), then full-rate models (Grove for GLM,
-        # Fireworks Standard for Qwen4 Max), and finally GitHub Copilot
-        # (cheapest for Claude/OpenAI under MongoDB's contract).
+        # Work host tiers by decision weight: GPT-6 Astra (Grove/OpenAI,
+        # flagship-priced) carries decision-making aliases (orchestration,
+        # analysis) where capability pays for itself; Kimi K2.7 Code
+        # (Grove misc, Fireworks-hosted, coding-specialized) handles
+        # high-volume coding/review cheaply; Fireworks Spot routers (50% off
+        # Standard) are failover; Flex (50% off, slower, no 429s) only backs
+        # latency-tolerant aliases. GitHub Copilot (cheapest for
+        # Claude/OpenAI under MongoDB's contract) is the last resort.
         # No deepseek: it is being retired for us.
         mk = provider: model: { inherit provider model; };
-        fw = model: mk "fireworks-ai" "accounts/fireworks/models/${model}";
         router = model: mk "fireworks-ai" "accounts/fireworks/routers/${model}";
       in
       {
@@ -23,11 +25,9 @@
           aliases = lib.mkDefault {
             analysis = {
               models = [
-                (router "qwen4-max-spot")
-                (router "glm-5p3-spot")
-                (router "glm-5p3-flex")
-                (fw "qwen4-max")
+                (mk "ai-gateway-openai" "gpt-6-astra")
                 (router "kimi-k3p1-pro-spot")
+                (router "glm-5p3-spot")
                 (mk "github-copilot" "gemini-4-neon")
               ];
             };
@@ -41,19 +41,16 @@
             };
             code-review = {
               models = [
+                (mk "ai-gateway-misc" "kimi-k2.7-code")
                 (router "glm-5p3-spot")
-                (router "glm-5p3-flex")
-                (mk "ai-gateway-misc" "fw-glm-5.3")
-                (router "qwen4-max-spot")
                 (mk "github-copilot" "mai-code-2")
               ];
             };
             coding = {
               models = [
-                (router "qwen4-max-spot")
-                (router "glm-5p3-spot")
-                (router "glm-5p3-flex")
-                (fw "qwen4-max")
+                (mk "ai-gateway-misc" "kimi-k2.7-code")
+                (router "kimi-k3p1-pro-spot")
+                (mk "ai-gateway-openai" "gpt-6-astra")
                 (mk "github-copilot" "mai-code-2")
               ];
             };
@@ -68,11 +65,9 @@
             };
             orchestration = {
               models = [
+                (mk "ai-gateway-openai" "gpt-6-astra")
                 (router "qwen4-max-spot")
                 (router "glm-5p3-spot")
-                (router "glm-5p3-flex")
-                (fw "qwen4-max")
-                (mk "ai-gateway-misc" "fw-glm-5.3")
                 (mk "github-copilot" "claude-sonnet-5.5")
               ];
             };

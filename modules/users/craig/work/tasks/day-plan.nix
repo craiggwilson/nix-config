@@ -10,6 +10,8 @@
         description = "Morning day plan: brief actions, calendar, project work, saved items";
         schedule = "*-*-* 07:00:00";
         prompt = ./prompts/day-plan.md;
+        # Unattended run: keep it on the cheap, latency-tolerant tier.
+        model = "fast";
         workingDirectory = "~/Projects/github.com/craiggwilson/kb-work";
         environment.HINDSIGHT_BANK_ID = "mongodb";
 
