@@ -13,17 +13,11 @@
         ...
       }:
       let
-        agentgatewayGroups = import ./_agentgateway-groups.nix;
-        # Resolve an alias to its ordered "provider/model" fallback chain.
-        # First entry is the primary model.
-        resolveAliases =
-          aliasName:
-          let
-            alias = config.hdwlinux.ai.clients.models.aliases.${aliasName};
-          in
-          map (agentgatewayGroups.resolve lib) alias.models;
+        # Aliases resolve through the models registry to client-addressable
+        # model strings; first entry is the primary model.
+        resolveAliases = aliasName: config.hdwlinux.ai.clients.models.resolvedAliases.${aliasName};
 
-        # Primary "provider/model" for single-model consumers (agent definitions, title)
+        # Primary model for single-model consumers (agent definitions, title)
         resolveAlias = aliasName: lib.head (resolveAliases aliasName);
 
         # Transform agent-level tool permissions into OpenCode v2 permissions.
@@ -331,20 +325,13 @@
     homeManager =
       {
         config,
-        lib,
         pkgs,
         ...
       }:
       let
-        agentgatewayGroups = import ./_agentgateway-groups.nix;
-        # Resolve an alias to its ordered "provider/model" fallback chain consumed by
-        # oh-my-opencode-slim. First entry is the primary model.
-        resolveAliases =
-          aliasName:
-          let
-            alias = config.hdwlinux.ai.clients.models.aliases.${aliasName};
-          in
-          map (agentgatewayGroups.resolve lib) alias.models;
+        # Ordered fallback chain consumed by oh-my-opencode-slim, resolved
+        # through the models registry. First entry is the primary model.
+        resolveAliases = aliasName: config.hdwlinux.ai.clients.models.resolvedAliases.${aliasName};
 
         # A single host-aware preset: aliases resolve to opencode-go models on personal
         # hosts and AI Gateway models on the work host, so no per-host preset switching is needed

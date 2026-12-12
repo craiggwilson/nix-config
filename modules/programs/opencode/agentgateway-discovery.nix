@@ -3,7 +3,7 @@
     tags = [ "profile:ai" ];
 
     homeManager =
-      { pkgs, ... }:
+      { config, lib, pkgs, ... }:
       let
         plugin = pkgs.runCommand "opencode-agentgateway-discovery" { } ''
           mkdir -p "$out"
@@ -20,9 +20,9 @@
             inherit (g) id name;
             clientFormat = g.format;
           }
-          // (if g ? ownedBy then { inherit (g) ownedBy; } else { })
-          // (if g ? modelIdPrefix then { inherit (g) modelIdPrefix; } else { })
-        ) (import ./_agentgateway-groups.nix).groups;
+          // lib.optionalAttrs (g.ownedBy != null) { inherit (g) ownedBy; }
+          // lib.optionalAttrs (g.modelIdPrefix != null) { inherit (g) modelIdPrefix; }
+        ) config.hdwlinux.ai.clients.models.providers.agentgateway.groups;
       in
       {
         programs.opencode.settings.plugins = [

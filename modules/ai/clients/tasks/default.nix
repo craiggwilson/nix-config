@@ -12,15 +12,9 @@
       }:
       let
         tasks = config.hdwlinux.ai.clients.tasks;
-        agentgatewayGroups = import ../../../programs/opencode/_agentgateway-groups.nix;
 
-        # Resolve an alias to its primary "provider/model" string for opencode's --model flag.
-        resolveAlias =
-          aliasName:
-          let
-            primary = lib.head config.hdwlinux.ai.clients.models.aliases.${aliasName}.models;
-          in
-          agentgatewayGroups.resolve lib primary;
+        # Resolve an alias to its primary model string for opencode's --model flag.
+        resolveAlias = aliasName: lib.head config.hdwlinux.ai.clients.models.resolvedAliases.${aliasName};
 
         taskConfig =
           name: task:

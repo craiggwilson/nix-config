@@ -70,6 +70,7 @@ The task renderer SHALL apply a secrets-scope wrapper only when `secretsScope` i
 ## Sources
 
 - [Task type and defaults](../../../modules/ai/clients/default.nix#L82-L160)
-- [Task alias and command options](../../../modules/ai/clients/tasks/default.nix#L15-L50)
-- [Task PATH, execution, ordering, service, timer, and prompt rendering](../../../modules/ai/clients/tasks/default.nix#L64-L125)
-- [Secret-scope option](../../../modules/ai/clients/default.nix#L140-L149) · [conditional wrapper](../../../modules/ai/clients/tasks/default.nix#L81-L91)
+- [Task alias resolution and command options](../../../modules/ai/clients/tasks/default.nix#L14-L52)
+- [Model registry alias resolution](../../../modules/ai/clients/models/default.nix#L178-L228) · [AgentGateway provider groups](../../../modules/ai/clients/models/agentgateway.nix#L19-L68)
+- [Task PATH, execution, ordering, service, timer, and prompt rendering](../../../modules/ai/clients/tasks/default.nix#L58-L121)
+- [Secret-scope option](../../../modules/ai/clients/default.nix#L140-L149) · [conditional wrapper](../../../modules/ai/clients/tasks/default.nix#L75-L85)

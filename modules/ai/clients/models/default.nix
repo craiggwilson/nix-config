@@ -16,6 +16,47 @@
           "writing"
         ];
 
+        # A group registers one provider binding per API format for clients
+        # that cannot multiplex formats under a single provider.
+        groupType = lib.types.submodule (
+          { ... }:
+          {
+            options = {
+              format = lib.mkOption {
+                description = "API format this group's provider binding speaks.";
+                type = lib.types.enum [
+                  "anthropic"
+                  "completions"
+                  "gemini"
+                  "responses"
+                ];
+              };
+
+              id = lib.mkOption {
+                description = "Provider id this group registers under.";
+                type = lib.types.str;
+              };
+
+              modelIdPrefix = lib.mkOption {
+                description = "Prefix of provider-discovered model ids claimed by this group.";
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+              };
+
+              name = lib.mkOption {
+                description = "Human-readable group name.";
+                type = lib.types.str;
+              };
+
+              ownedBy = lib.mkOption {
+                description = "Model owner whose discovered models route to this group; checked before modelIdPrefix.";
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+              };
+            };
+          }
+        );
+
         providerType = lib.types.submodule (
           { name, ... }:
           {
@@ -78,6 +119,19 @@
                 default = [ "completions" ];
               };
 
+              groups = lib.mkOption {
+                description = ''
+                  Model groups for providers whose models span multiple API
+                  formats. Clients that bind one format per provider (e.g.
+                  OpenCode) address each group's models through its own
+                  provider registration; alias resolution qualifies model ids
+                  with the claiming group's id. Empty when the provider needs
+                  no format splitting.
+                '';
+                type = lib.types.listOf groupType;
+                default = [ ];
+              };
+
               settings = lib.mkOption {
                 description = "Client-specific overrides, keyed by client (e.g. opencode).";
                 type = lib.types.attrsOf lib.types.anything;
@@ -117,6 +171,29 @@
           lib.attrValues cfg.aliases
         );
         missingProviders = lib.unique (lib.filter (id: !(cfg.providers ? ${id})) referencedProviders);
+
+        # Resolve one alias entry to the model string clients address it by:
+        # providers that split their models into format groups qualify the
+        # model with the claiming group's id; everything else passes through.
+        resolveEntry =
+          entry:
+          let
+            provider = cfg.providers.${entry.provider} or null;
+            groups = if provider == null then [ ] else provider.groups;
+          in
+          if groups == [ ] then
+            "${entry.provider}/${entry.model}"
+          else
+            let
+              prefixed = lib.findFirst (
+                g: g.modelIdPrefix != null && lib.hasPrefix g.modelIdPrefix entry.model
+              ) null groups;
+              group =
+                if prefixed != null then prefixed else lib.findFirst (g: g.modelIdPrefix == null) null groups;
+            in
+            "${group.id}/${
+              if prefixed != null then lib.removePrefix group.modelIdPrefix entry.model else entry.model
+            }";
       in
       {
         options.hdwlinux.ai.clients.models = {
@@ -137,6 +214,17 @@
             description = "Connection details of AI model providers. Models are discovered, never listed here.";
             type = lib.types.attrsOf providerType;
             default = { };
+          };
+
+          resolvedAliases = lib.mkOption {
+            description = ''
+              Each alias resolved to its ordered list of client-addressable
+              model strings. First is the primary model; the rest form the
+              fallback chain.
+            '';
+            type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+            readOnly = true;
+            default = lib.mapAttrs (_: alias: map resolveEntry alias.models) cfg.aliases;
           };
         };
 
