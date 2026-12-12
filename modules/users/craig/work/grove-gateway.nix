@@ -7,6 +7,7 @@
 
     homeManager =
       {
+        config,
         pkgs,
         ...
       }:
@@ -29,6 +30,11 @@
         # list — anything not named stays off, which is what keeps
         # amazon-bedrock out (it activates whenever the service inherits
         # AWS_* from a direnv shell). Set to "*" to disable the filter.
+        #
+        # The agentgateway discovery plugin registers models under per-group
+        # provider ids (agentgateway-copilot, agentgateway-virtual, …), not
+        # the base id, so the allowlist must name every group. Derived from
+        # the groups option to stay in sync.
         xdg.configFile."opencode/grove.jsonc".text = builtins.toJSON {
           "__v" = 1;
           enabled = true;
@@ -37,12 +43,13 @@
             misc = true;
             openai = true;
           };
-          allowProviders = [
-            "agentgateway"
-            "fireworks-ai"
-            "github-copilot"
-            "opencode"
-          ];
+          allowProviders =
+            [
+              "fireworks-ai"
+              "github-copilot"
+              "opencode"
+            ]
+            ++ map (group: group.id) config.hdwlinux.ai.clients.models.providers.agentgateway.groups;
         };
       };
   };

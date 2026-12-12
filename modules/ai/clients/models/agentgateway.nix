@@ -55,7 +55,10 @@
         {
           format = "completions";
           id = "agentgateway-wintersteel";
-          modelIdPrefix = "wintersteel/openai/";
+          # Bare host prefix: the gateway's owned_by values nest
+          # (wintersteel/llama-cpp/openai, …) and would otherwise spawn
+          # unconfigured dynamic groups the grove allowlist can't name.
+          modelIdPrefix = "wintersteel/";
           name = "AgentGateway - Wintersteel (OpenAI)";
         }
         # Virtual models (tiers) have bare ids, so this group is the fallback.
