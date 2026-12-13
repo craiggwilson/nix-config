@@ -721,6 +721,10 @@ export default class Spaces extends View {
       const rebuilt = this.rebuilt(machine) || !!repair;
       const login = machine?.state === "needs_login" ? `hc machine login ${m}` : null;
       const folded = this.folded.has(m);
+      // An offline machine keeps its header only, and a rebuilt one shows the
+      // connect row instead of spaces: nothing to drop down, no arrow.
+      const offline = Boolean(m) && machine && machine.state !== "connected";
+      const foldable = !offline && !rebuilt;
       const icon = svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
       const badge = div().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
       const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
@@ -748,7 +752,7 @@ export default class Spaces extends View {
            .when(connected, el => el.child(div().id(`folder-add-${m ?? "local"}`).flex_none().px(4).rounded(4).hover(s => s.bg(t.hover).text_color(t.foreground))
              .tooltip("New folder").on_click((_e, cx) => { cx.stop_propagation(); this.openFolderDialog("create", { machine: m }); }).child("▰+")))
            .child(div().size(6).rounded(3).flex_none().bg(connected ? t.ansi2 : t.dim))
-           .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()));
+           .when(foldable, el => el.child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none())));
       const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().rounded(7)
         .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
         .on_click(() => run("space.new", { machine: m ?? "" }))
@@ -769,7 +773,7 @@ export default class Spaces extends View {
       // A machine whose core can't answer keeps its header — and any fix-it
       // guidance — but drops its contents: its spaces and agents would only
       // be stale last-known states.
-      if (m && machine && machine.state !== "connected") return [cell(head), ...guidance];
+      if (offline) return [cell(head), ...guidance];
       // Ids arrive qualified or owner-plain depending on who wrote the entry
       // (see sync.js); resolveAssignment covers both forms.
       const assigned = (space) => resolveAssignment(nav.assignments, space);
@@ -837,7 +841,7 @@ export default class Spaces extends View {
             .on_mouse_down("right", (_e, cx) => {
               if (folder) { cx.stop_propagation(); this.openFolderDialog("actions", { machine: m, folderId: folder.id }); }
             })
-            .child(svg(`mods/workspace-chrome/chevron-${isFolded ? "right" : "down"}.svg`).size(11).flex_none())
+            .when(members.length > 0, el => el.child(svg(`mods/workspace-chrome/chevron-${isFolded ? "right" : "down"}.svg`).size(11).flex_none()))
             .child(svg("mods/workspace-chrome/folder.svg").size(13).flex_none().text_color(t.muted))
             .child(div().flex_1().truncate().child(name))
             .child(div().flex_none().text_color(t.dim).child(String(members.length)))
