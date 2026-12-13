@@ -721,7 +721,7 @@ export default class Spaces extends View {
     };
     const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
     const machineNames = [null, ...remote];
-    return machineNames.flatMap((m) => {
+    const group = (m) => {
       const mine = rows.filter((r) => (r.w.machine ?? null) === m);
       const nav = this.section(m); // folders and assignments owned by this machine
       const repair = this.reconnecting[m];
@@ -881,7 +881,16 @@ export default class Spaces extends View {
         : (mine.length || nav.folders.length
           ? folderRows()
           : [loading(m) ? loadingRow(m) : cell(empty)]))];
-    });
+    };
+    // Machines whose core can't answer stack at the very bottom of the nav —
+    // right above the sidebar footer — with the gap between them and the rest
+    // of the list closing as the list grows.
+    const offlineNames = machineNames.filter(name => unreachable(name));
+    return [
+      ...machineNames.filter(name => !unreachable(name)).flatMap(group),
+      ...(offlineNames.length ? [v_flex().flex_1()] : []),
+      ...offlineNames.flatMap(group),
+    ];
   }
 
   // Only what's unusual, after the name: "herdr \u00b7 spike \u21912 \u21931". The repo or
