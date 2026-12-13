@@ -704,7 +704,16 @@ export default class Spaces extends View {
   grouped(t, collapsed) {
     const rows = this.ordered();
     const draw = (r) => (collapsed ? this.compact(r, t) : this.row(r, t));
-    const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...Object.keys(shared(SECTIONS) ?? {}).filter(k => k), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
+    // Machines whose core is known to be unreachable stack at the very bottom;
+    // everything else — including machines the list hasn't heard of yet — sits
+    // alphabetical above them.
+    const stateOf = (name) => (this.machines.find(k => k.name === name) ?? this.reconnecting[name]?.machine)?.state;
+    const unreachable = (name) => {
+      const state = stateOf(name);
+      return state !== undefined && state !== "connected";
+    };
+    const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...Object.keys(shared(SECTIONS) ?? {}).filter(k => k), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])]
+      .sort((a, b) => Number(unreachable(a)) - Number(unreachable(b)) || a.localeCompare(b));
     const loading = m => {
       const layout = machines().find(k => k.name === m)?.layout;
       return layout === "loading" || (!layout && this.machines.some(k => k.name === m && k.state === "connected"))
