@@ -635,14 +635,19 @@ export default class Spaces extends View {
         const delegate = byAddress.get(child.address);
         if (delegate) visit(delegate, depth + 1);
         else {
-          const title = (child.name ?? "").replace(/^\s*OC \| /, "").trim();
+          const rawTitle = child.title ?? "";
+          const name = (child.name ?? "").replace(/^\s*OC \| /, "").trim();
+          // The opencode viewer titles its terminal "OC | <session title>" — the
+          // task summary — which beats OMO-slim's machine name (o-<session id>).
+          // Runtimes without that marker keep the name-first chain.
+          const title = /^\s*OC \| /.test(rawTitle) ? rawTitle.replace(/^\s*OC \| /, "").trim() : name;
           const label = title && !/^open.?code$/i.test(title) ? title : child.template || "Delegate";
           out.push(h_flex().id(`nav-delegate-${child.address}`).h(26).flex_none().ml(32 + indent + depth * 12).mr(5).my(1).px(7).gap(6).items_center()
           .rounded(7).bg(t.surface).text_size(10.5).text_color(child.status === "blocked" || child.status === "error" ? t.blocked : t.muted)
           .hover(el => el.bg(t.hover).text_color(t.foreground))
           .on_click(() => run("terminal.peek", { terminal: child.address }))
           .child(div().text_color(t.dim).child("↳"))
-          .child(div().flex_1().min_w(0).truncate().child(label)));
+          .child(div().flex_1().min_w(0).truncate().tooltip(label).child(label)));
         }
       }
     };
