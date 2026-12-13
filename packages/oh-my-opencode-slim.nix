@@ -58,7 +58,12 @@
       };
     in
     pkgs.stdenvNoCC.mkDerivation {
-      inherit pname version src;
+      inherit
+        pname
+        version
+        src
+        patches
+        ;
 
       nativeBuildInputs = [
         pkgs.bun
