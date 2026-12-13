@@ -1,6 +1,6 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, terminals, exec, home, readTextFile, run, theme, spaces, shared, setShared } from "herdr";
+import { agents, terminals, exec, hc, home, readTextFile, run, theme, spaces, shared, setShared } from "herdr";
 import { metadataDetails, metadataForAgent, parseMetadata } from "./metadata.js";
 
 const MODES = ["Team", "Asks", "Reviews"];
@@ -54,6 +54,11 @@ export default class WorkspaceConsole extends View {
     // per space's machine if reviews ever live on remote cores.
     this.reviews = { sessions: null, comments: {}, error: null };
     this.loadingReviews = false;
+    // Which machines can answer right now: agents of a machine that can't are
+    // stale last-known states, kept out of the panel entirely.
+    this.machineStates = {};
+    this.refreshMachineStates(cx);
+    cx.timer.every(15000, cx => this.refreshMachineStates(cx));
     this.refreshMetadata(cx);
     cx.timer.every(5000, cx => {
       this.refreshMetadata(cx);
@@ -68,6 +73,23 @@ export default class WorkspaceConsole extends View {
     const root = result.code === 0 ? result.stdout.trim() : "";
     if (root) this.homes.set(machine, root);
     return root || null;
+  }
+
+  // hc machine ls is the same source the sidebar's machine heads use: only a
+  // connected core's agents are live. A failed read keeps the last known
+  // states; a machine the list has never heard of stays (better stale than a
+  // blank panel).
+  async refreshMachineStates(cx) {
+    try {
+      const r = await hc(["machine", "ls", "--json"]);
+      if (r.code !== 0) return;
+      const states = {};
+      for (const machine of JSON.parse(r.stdout).machines ?? []) states[machine.name] = machine.state;
+      if (JSON.stringify(states) !== JSON.stringify(this.machineStates)) {
+        this.machineStates = states;
+        cx.notify();
+      }
+    } catch { /* the next tick retries */ }
   }
 
   async refreshMetadata(cx) {
@@ -328,7 +350,11 @@ export default class WorkspaceConsole extends View {
   render() {
     const t = theme();
     const mode = modeOf();
-    const all = agents();
+    // Agents of a machine that can't answer are stale last-known states: out.
+    const all = agents().filter(agent => {
+      const machine = machineOf(agent);
+      return !machine || !(machine in this.machineStates) || this.machineStates[machine] === "connected";
+    });
     // Sub-agent terminals per parent, from the live tree — the same nested
     // list the sidebar shows. Remote terminals parent to the core-local id,
     // so match on the id without the machine prefix.
