@@ -179,7 +179,13 @@ export default class WorkspaceConsole extends View {
   }
 
   delegateRow(terminal, t, depth = 0) {
-    const title = (terminal.name ?? "").replace(/^\s*OC \| /, "").trim();
+    const rawTitle = terminal.title ?? "";
+    const name = (terminal.name ?? "").replace(/^\s*OC \| /, "").trim();
+    // Same as the sidebar: the opencode viewer titles its terminal
+    // "OC | <session title>" — the task summary — which beats OMO-slim's
+    // machine name (o-<session id>). Runtimes without that marker keep the
+    // name-first chain.
+    const title = /^\s*OC \| /.test(rawTitle) ? rawTitle.replace(/^\s*OC \| /, "").trim() : name;
     const label = title && !/^open.?code$/i.test(title) ? title : terminal.template || "Delegate";
     const bad = terminal.status === "blocked" || terminal.status === "error";
     return h_flex().id(`console-delegate-${terminal.address}`).h(26).flex_none().ml(12 + 14 * depth).mr(2).px(8).gap(6).items_center()
@@ -187,7 +193,7 @@ export default class WorkspaceConsole extends View {
       .hover(el => el.bg(t.hover).text_color(t.foreground))
       .on_click(() => run("terminal.peek", { terminal: terminal.address }))
       .child(div().text_color(t.dim).child("↳"))
-      .child(div().flex_1().min_w(0).truncate().child(label));
+      .child(div().flex_1().min_w(0).truncate().tooltip(label).child(label));
   }
 
   agentRow(agent, t, ask = false) {
