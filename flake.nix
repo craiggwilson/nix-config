@@ -75,8 +75,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    niri-scratchpad.url = "github:argosnothing/niri-scratchpad-rs";
-
     # Pinned to the cachix branch: always the latest cached build. Do not follow
     # nixpkgs here, or the derivation hash stops matching the binary cache.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";

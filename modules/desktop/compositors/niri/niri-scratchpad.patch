@@ -1,0 +1,826 @@
+--- a/docs/wiki/Configuration:-Key-Bindings.md	1969-12-31 18:00:01.000000000 -0600
++++ b/docs/wiki/Configuration:-Key-Bindings.md	2026-12-17 09:56:57.595783638 -0600
+@@ -416,3 +416,52 @@
+     Super+Alt+L allow-inhibiting=false { spawn "swaylock"; }
+ }
+ ```
++
++#### `move-scratchpad`, `scratchpad-show`
++
++<sup>Since: 25.09</sup>
++
++Scratchpad actions allow you to quickly hide and show windows, similar to i3's scratchpad feature.
++
++`move-scratchpad` moves the focused window (or a window by ID) to the scratchpad, hiding it from view.
++`scratchpad-show` toggles the visibility of scratchpad windows.
++
++```kdl
++binds {
++    // Hide the focused window in scratchpad
++    Mod+Shift+Minus { move-scratchpad; }
++
++    // Toggle scratchpad visibility
++    Mod+Minus { scratchpad-show; }
++}
++```
++
++When you show a scratchpad window with `scratchpad-show`, it will appear centered on your current workspace as a floating window.
++If you call `scratchpad-show` again while a scratchpad window is focused, it will hide that window again.
++
++**Behavior:**
++- Scratchpad windows are always **floating** when visible
++- Scratchpad windows **follow you** across workspaces: when you show a scratchpad, it appears on your current workspace
++- Multiple scratchpad windows are shown in **LIFO order** (last hidden, first shown)
++- Works with both tiling and floating windows
++
++**IPC usage:**
++
++```bash
++# Move focused window to scratchpad
++niri msg action move-scratchpad
++
++# Move specific window to scratchpad
++niri msg action move-scratchpad --id 12345
++
++# Toggle most recently hidden scratchpad visibility
++niri msg action scratchpad-show
++
++# Toggle specific scratchpad window by ID
++niri msg action scratchpad-show --id 12345
++```
++
++You can use `niri msg windows` to get window IDs, then show/hide specific scratchpad windows by ID.
++This is useful when you have multiple scratchpad windows and want to control which one appears.
++
++See the [Floating Windows](./Floating-Windows.md#scratchpad) page for more details.
+--- a/docs/wiki/Floating-Windows.md	1969-12-31 18:00:01.000000000 -0600
++++ b/docs/wiki/Floating-Windows.md	2026-12-17 09:56:57.595827271 -0600
+@@ -14,3 +14,69 @@
+ When focused on the floating layout, binds (like `focus-column-right`) will operate on the floating window.
+ 
+ You can precisely position a floating window with a command like `niri msg action move-floating-window -x 100 -y 200`.
++
++### Scratchpad
++
++<sup>Since: 25.09</sup>
++
++A scratchpad is a way to quickly hide and show windows, similar to i3's scratchpad feature.
++Scratchpad windows are floating windows that can be toggled between hidden and visible states.
++
++To move a window to the scratchpad (hide it), use the `move-scratchpad` action:
++
++```kdl
++binds {
++    Mod+Shift+Minus { move-scratchpad; }
++}
++```
++
++To show the most recently hidden scratchpad window, use the `scratchpad-show` action:
++
++```kdl
++binds {
++    Mod+Minus { scratchpad-show; }
++}
++```
++
++When you show a scratchpad window, it will appear centered on your current workspace as a floating window.
++If you call `scratchpad-show` again while a scratchpad window is focused, it will hide that window.
++
++**Key behaviors:**
++- Scratchpad windows are always **floating** when visible
++- Scratchpad windows **follow you** across workspaces: when you show a scratchpad, it appears on your current workspace
++- You can have **multiple scratchpad windows**
++- Windows are shown in **LIFO order** (last hidden, first shown)
++- Works with both tiling and floating windows
++
++**Example usage:**
++
++```kdl
++binds {
++    // Hide the focused window in scratchpad
++    Mod+Shift+Minus { move-scratchpad; }
++
++    // Toggle scratchpad visibility
++    Mod+Minus { scratchpad-show; }
++}
++```
++
++**IPC commands:**
++
++```bash
++# Move focused window to scratchpad
++niri msg action move-scratchpad
++
++# Move specific window by ID to scratchpad
++niri msg action move-scratchpad --id 12345
++
++# Show/hide most recently hidden scratchpad
++niri msg action scratchpad-show
++
++# Show/hide specific scratchpad window by ID
++niri msg action scratchpad-show --id 12345
++```
++
++You can use the window ID to toggle specific scratchpad windows, which is useful when you have multiple scratchpad windows and want to show a particular one.
++To get window IDs, use `niri msg windows`.
++
++Common use cases include keeping a terminal, music player, or notes app always at hand without cluttering your workspace.
+--- a/niri-config/src/binds.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/niri-config/src/binds.rs	2026-12-17 09:56:57.595914223 -0600
+@@ -343,6 +343,12 @@
+     FocusFloating,
+     FocusTiling,
+     SwitchFocusBetweenFloatingAndTiling,
++    MoveScratchpad,
++    #[knuffel(skip)]
++    MoveScratchpadById(u64),
++    ScratchpadShow,
++    #[knuffel(skip)]
++    ScratchpadShowById(u64),
+     #[knuffel(skip)]
+     MoveFloatingWindowById {
+         id: Option<u64>,
+@@ -678,6 +684,10 @@
+             niri_ipc::Action::SwitchFocusBetweenFloatingAndTiling {} => {
+                 Self::SwitchFocusBetweenFloatingAndTiling
+             }
++            niri_ipc::Action::MoveScratchpad { id: None } => Self::MoveScratchpad,
++            niri_ipc::Action::MoveScratchpad { id: Some(id) } => Self::MoveScratchpadById(id),
++            niri_ipc::Action::ScratchpadShow { id: None } => Self::ScratchpadShow,
++            niri_ipc::Action::ScratchpadShow { id: Some(id) } => Self::ScratchpadShowById(id),
+             niri_ipc::Action::MoveFloatingWindow { id, x, y } => {
+                 Self::MoveFloatingWindowById { id, x, y }
+             }
+--- a/niri-ipc/src/lib.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/niri-ipc/src/lib.rs	2026-12-17 09:56:57.596055618 -0600
+@@ -837,6 +837,26 @@
+     FocusTiling {},
+     /// Toggles the focus between the floating and the tiling layout.
+     SwitchFocusBetweenFloatingAndTiling {},
++    /// Move the focused window to the scratchpad.
++    MoveScratchpad {
++        /// Id of the window to move.
++        ///
++        /// If `None`, uses the focused window.
++        #[cfg_attr(feature = "clap", arg(long))]
++        id: Option<u64>,
++    },
++    /// Show a scratchpad window.
++    ///
++    /// If `id` is provided, shows the scratchpad with that window ID.
++    /// Otherwise, shows the most recently hidden scratchpad.
++    /// If a scratchpad window is already visible and focused, hide it.
++    ScratchpadShow {
++        /// Id of the specific scratchpad window to show.
++        ///
++        /// If `None`, shows the most recently hidden scratchpad.
++        #[cfg_attr(feature = "clap", arg(long))]
++        id: Option<u64>,
++    },
+     /// Move a floating window on screen.
+     #[cfg_attr(feature = "clap", clap(about = "Move the floating window on screen"))]
+     MoveFloatingWindow {
+@@ -1322,6 +1342,8 @@
+     ///
+     /// If the window isn't floating then it is in the tiling layout.
+     pub is_floating: bool,
++    /// Whether this window is hidden in the scratchpad.
++    pub is_in_scratchpad: bool,
+     /// Whether this window requests your attention.
+     pub is_urgent: bool,
+     /// Position- and size-related properties of the window.
+--- a/README.md	1969-12-31 18:00:01.000000000 -0600
++++ b/README.md	2026-12-17 09:56:57.595727224 -0600
+@@ -65,7 +65,7 @@
+ - **Multi-monitor**: yes, a core part of the design from the very start. Mixed DPI works.
+ - **Fractional scaling**: yes, plus all niri UI stays pixel-perfect.
+ - **NVIDIA**: seems to work fine.
+-- **Floating windows**: yes, starting from niri 25.01.
++- **Floating windows**: yes, starting from niri 25.01. Includes [scratchpad](https://yalter.github.io/niri/Floating-Windows.html#scratchpad) support (25.09).
+ - **Input devices**: niri supports tablets, touchpads, and touchscreens.
+ You can map the tablet to a specific monitor, or use [OpenTabletDriver].
+ We have touchpad gestures, but no touchscreen gestures yet.
+--- a/src/input/mod.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/src/input/mod.rs	2026-12-17 16:14:26.311328534 -0600
+@@ -2167,6 +2167,36 @@
+                 // FIXME: granular
+                 self.niri.queue_redraw_all();
+             }
++            Action::MoveScratchpad => {
++                self.niri.layout.move_scratchpad(None);
++                // FIXME: granular
++                self.niri.queue_redraw_all();
++            }
++            Action::MoveScratchpadById(id) => {
++                let window = self.niri.layout.windows().find(|(_, m)| m.id().get() == id);
++                let window = window.map(|(_, m)| m.window.clone());
++                if let Some(window) = window {
++                    self.niri.layout.move_scratchpad(Some(&window));
++                    // FIXME: granular
++                    self.niri.queue_redraw_all();
++                }
++            }
++            Action::ScratchpadShow => {
++                self.niri.layout.scratchpad_show(None);
++                self.maybe_warp_cursor_to_focus();
++                // FIXME: granular
++                self.niri.queue_redraw_all();
++            }
++            Action::ScratchpadShowById(id) => {
++                let window = self.niri.layout.windows().find(|(_, m)| m.id().get() == id);
++                let window = window.map(|(_, m)| m.window.clone());
++                if let Some(window) = window {
++                    self.niri.layout.scratchpad_show(Some(&window));
++                    self.maybe_warp_cursor_to_focus();
++                    // FIXME: granular
++                    self.niri.queue_redraw_all();
++                }
++            }
+             Action::MoveFloatingWindowById { id, x, y } => {
+                 let window = if let Some(id) = id {
+                     let window = self.niri.layout.windows().find(|(_, m)| m.id().get() == id);
+--- a/src/ipc/server.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/src/ipc/server.rs	2026-12-17 09:56:57.596623012 -0600
+@@ -516,6 +516,7 @@
+     mapped: &Mapped,
+     workspace_id: Option<WorkspaceId>,
+     layout: WindowLayout,
++    is_in_scratchpad: bool,
+ ) -> niri_ipc::Window {
+     with_toplevel_role(mapped.toplevel(), |role| niri_ipc::Window {
+         id: mapped.id().get(),
+@@ -525,6 +526,7 @@
+         workspace_id: workspace_id.map(|id| id.get()),
+         is_focused: mapped.is_focused(),
+         is_floating: mapped.is_floating(),
++        is_in_scratchpad,
+         is_urgent: mapped.is_urgent(),
+         layout,
+         focus_timestamp: mapped.get_focus_timestamp().map(Timestamp::from),
+@@ -703,7 +705,7 @@
+         // Check for window changes.
+         let mut seen = HashSet::new();
+         let mut focused_id = None;
+-        layout.with_windows(|mapped, _, ws_id, window_layout| {
++        layout.with_windows(|mapped, _, ws_id, window_layout, is_in_scratchpad| {
+             let id = mapped.id().get();
+             seen.insert(id);
+ 
+@@ -712,21 +714,23 @@
+             }
+ 
+             let Some(ipc_win) = state.windows.get(&id) else {
+-                let window = make_ipc_window(mapped, ws_id, window_layout);
++                let window = make_ipc_window(mapped, ws_id, window_layout, is_in_scratchpad);
+                 events.push(Event::WindowOpenedOrChanged { window });
+                 return;
+             };
+ 
+             let workspace_id = ws_id.map(|id| id.get());
+             let mut changed =
+-                ipc_win.workspace_id != workspace_id || ipc_win.is_floating != mapped.is_floating();
++                ipc_win.workspace_id != workspace_id
++                || ipc_win.is_floating != mapped.is_floating()
++                || ipc_win.is_in_scratchpad != is_in_scratchpad;
+ 
+             changed |= with_toplevel_role(mapped.toplevel(), |role| {
+                 ipc_win.title != role.title || ipc_win.app_id != role.app_id
+             });
+ 
+             if changed {
+-                let window = make_ipc_window(mapped, ws_id, window_layout);
++                let window = make_ipc_window(mapped, ws_id, window_layout, is_in_scratchpad);
+                 events.push(Event::WindowOpenedOrChanged { window });
+                 return;
+             }
+--- a/src/layout/mod.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/src/layout/mod.rs	2026-12-17 16:36:43.456970928 -0600
+@@ -353,6 +353,9 @@
+     interactive_move: Option<InteractiveMoveState<W>>,
+     /// Ongoing drag-and-drop operation.
+     dnd: Option<DndData<W>>,
++    /// Windows hidden in the scratchpad: one global stack (i3-style) for the
++    /// whole compositor, not per workspace.
++    hidden_scratchpad: Vec<Tile<W>>,
+     /// Clock for driving animations.
+     clock: Clock,
+     /// Time that we last updated render elements for.
+@@ -699,6 +702,7 @@
+             last_active_workspace_id: HashMap::new(),
+             interactive_move: None,
+             dnd: None,
++            hidden_scratchpad: Vec::new(),
+             clock,
+             update_render_elements_time: Duration::ZERO,
+             overview_open: false,
+@@ -724,6 +728,7 @@
+             last_active_workspace_id: HashMap::new(),
+             interactive_move: None,
+             dnd: None,
++            hidden_scratchpad: Vec::new(),
+             clock,
+             update_render_elements_time: Duration::ZERO,
+             overview_open: false,
+@@ -1667,12 +1672,12 @@
+ 
+     pub fn with_windows(
+         &self,
+-        mut f: impl FnMut(&W, Option<&Output>, Option<WorkspaceId>, WindowLayout),
++        mut f: impl FnMut(&W, Option<&Output>, Option<WorkspaceId>, WindowLayout, bool),
+     ) {
+         if let Some(InteractiveMoveState::Moving(move_)) = &self.interactive_move {
+             // We don't fill any positions for interactively moved windows.
+             let layout = move_.tile.ipc_layout_template();
+-            f(move_.tile.window(), Some(&move_.output), None, layout);
++            f(move_.tile.window(), Some(&move_.output), None, layout, move_.tile.is_scratchpad);
+         }
+ 
+         match &self.monitor_set {
+@@ -1680,7 +1685,7 @@
+                 for mon in monitors {
+                     for ws in &mon.workspaces {
+                         for (tile, layout) in ws.tiles_with_ipc_layouts() {
+-                            f(tile.window(), Some(&mon.output), Some(ws.id()), layout);
++                            f(tile.window(), Some(&mon.output), Some(ws.id()), layout, tile.is_scratchpad);
+                         }
+                     }
+                 }
+@@ -1688,7 +1693,7 @@
+             MonitorSet::NoOutputs { workspaces } => {
+                 for ws in workspaces {
+                     for (tile, layout) in ws.tiles_with_ipc_layouts() {
+-                        f(tile.window(), None, Some(ws.id()), layout);
++                        f(tile.window(), None, Some(ws.id()), layout, tile.is_scratchpad);
+                     }
+                 }
+             }
+@@ -3264,6 +3269,114 @@
+         workspace.move_floating_window(id, x, y, animate);
+     }
+ 
++    /// Find a window currently hidden in the scratchpad by its Wayland surface;
++    /// hidden windows are no longer part of the layout proper.
++    pub fn find_hidden_scratchpad_window_mut(
++        &mut self,
++        wl_surface: &WlSurface,
++    ) -> Option<&mut W> {
++        self.hidden_scratchpad
++            .iter_mut()
++            .find(|tile| tile.window().is_wl_surface(wl_surface))
++            .map(Tile::window_mut)
++    }
++
++    pub fn move_scratchpad(&mut self, window: Option<&W::Id>) {
++        // A window that is already hidden in the scratchpad or no longer exists
++        // is not in any workspace layout; ignore it instead of panicking.
++        let workspace = if let Some(window) = window {
++            self.workspaces_mut().find(|ws| ws.has_window(window))
++        } else {
++            self.active_workspace_mut()
++        };
++
++        let Some(workspace) = workspace else {
++            return;
++        };
++
++        let target = if let Some(window) = window {
++            Some(window.clone())
++        } else {
++            workspace.active_window().map(|win| win.id().clone())
++        };
++        let Some(target) = target else {
++            return;
++        };
++
++        // The hidden tile goes on the Layout's single global stack.
++        let tile = workspace.remove_to_scratchpad(&target);
++        self.hidden_scratchpad.push(tile);
++    }
++
++    pub fn scratchpad_show(&mut self, window: Option<&W::Id>) {
++        // If a specific window ID is provided, toggle it: hide it when it is a
++        // visible scratchpad anywhere, otherwise show the hidden one on the
++        // active workspace.
++        if let Some(target_id) = window {
++            // First check if it's visible somewhere.
++            let mut removed = None;
++            for workspace in self.workspaces_mut() {
++                let is_visible_scratchpad = workspace
++                    .tiles_with_render_positions()
++                    .any(|(tile, _, _)| *tile.window().id() == *target_id && tile.is_scratchpad);
++
++                if is_visible_scratchpad {
++                    removed = Some(workspace.remove_to_scratchpad(target_id));
++                    break;
++                }
++            }
++            if let Some(tile) = removed {
++                self.hidden_scratchpad.push(tile);
++                return;
++            }
++
++            // Otherwise, show it from the global hidden stack on the active
++            // workspace.
++            if let Some(pos) = self
++                .hidden_scratchpad
++                .iter()
++                .position(|tile| *tile.window().id() == *target_id)
++            {
++                let tile = self.hidden_scratchpad.remove(pos);
++                if let Some(workspace) = self.active_workspace_mut() {
++                    workspace.add_scratchpad_tile(tile);
++                }
++            }
++            return;
++        }
++
++        // No specific ID provided.
++        // First, check if the currently focused window is a scratchpad.
++        // If so, hide it.
++        let mut removed = None;
++        if let Some(workspace) = self.active_workspace_mut() {
++            if let Some(window) = workspace.active_window() {
++                let focused_id = window.id().clone();
++                let tiles: Vec<_> = workspace.tiles_with_render_positions().collect();
++                if tiles
++                    .iter()
++                    .any(|(tile, _, _)| *tile.window().id() == focused_id && tile.is_scratchpad)
++                {
++                    // Current window is a scratchpad - hide it.
++                    removed = Some(workspace.remove_to_scratchpad(&focused_id));
++                }
++            }
++        }
++        if let Some(tile) = removed {
++            self.hidden_scratchpad.push(tile);
++            return;
++        }
++
++        // Otherwise, show the most recently hidden scratchpad window on the
++        // active workspace. The stack is global (i3-style): one scratchpad for
++        // the whole compositor.
++        if let Some(tile) = self.hidden_scratchpad.pop() {
++            if let Some(workspace) = self.active_workspace_mut() {
++                workspace.add_scratchpad_tile(tile);
++            }
++        }
++    }
++
+     pub fn focus_output(&mut self, output: &Output) {
+         if let MonitorSet::Normal {
+             monitors,
+--- a/src/layout/tests.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/src/layout/tests.rs	2026-12-17 16:36:43.458224639 -0600
+@@ -634,6 +634,14 @@
+         y: PositionChange,
+         animate: bool,
+     },
++    MoveScratchpad {
++        #[proptest(strategy = "proptest::option::of(1..=5usize)")]
++        id: Option<usize>,
++    },
++    ScratchpadShow {
++        #[proptest(strategy = "proptest::option::of(1..=5usize)")]
++        id: Option<usize>,
++    },
+     SetParent {
+         #[proptest(strategy = "1..=5usize")]
+         id: usize,
+@@ -1368,6 +1376,14 @@
+                 let id = id.filter(|id| layout.has_window(id));
+                 layout.move_floating_window(id.as_ref(), x, y, animate);
+             }
++            Op::MoveScratchpad { id } => {
++                let id = id.filter(|id| layout.has_window(id));
++                layout.move_scratchpad(id.as_ref());
++            }
++            Op::ScratchpadShow { id } => {
++                let id = id.filter(|id| layout.has_window(id));
++                layout.scratchpad_show(id.as_ref());
++            }
+             Op::SetParent {
+                 id,
+                 mut new_parent_id,
+@@ -1749,6 +1765,10 @@
+         Op::ConsumeOrExpelWindowRight { id: None },
+         Op::MoveWorkspaceToOutput(1),
+         Op::ToggleColumnTabbedDisplay,
++        Op::MoveScratchpad { id: None },
++        Op::MoveScratchpad { id: Some(1) },
++        Op::ScratchpadShow { id: None },
++        Op::ScratchpadShow { id: Some(1) },
+     ];
+ 
+     for third in &every_op {
+@@ -3732,6 +3752,159 @@
+     );
+ }
+ 
++#[test]
++fn scratchpad_basic_toggle() {
++    let ops = [
++        Op::AddOutput(1),
++        Op::AddWindow {
++            params: TestWindowParams::new(1),
++        },
++        Op::MoveScratchpad { id: None },
++        Op::ScratchpadShow { id: None },
++        Op::ScratchpadShow { id: None },
++        Op::ScratchpadShow { id: None },
++    ];
++
++    let layout = check_ops(ops);
++    layout.verify_invariants();
++
++    // After moving to scratchpad and toggling twice (hide, show), should have one window visible
++    assert_eq!(layout.windows().count(), 1);
++}
++
++#[test]
++fn scratchpad_multiple_windows() {
++    let ops = [
++        Op::AddOutput(1),
++        Op::AddWindow {
++            params: TestWindowParams::new(1),
++        },
++        Op::AddWindow {
++            params: TestWindowParams::new(2),
++        },
++        Op::MoveScratchpad { id: Some(1) },
++        Op::MoveScratchpad { id: Some(2) },
++        Op::ScratchpadShow { id: None }, // Shows window 2 (most recent)
++    ];
++
++    let layout = check_ops(ops);
++    layout.verify_invariants();
++
++    // Should have one window visible (the most recently hidden scratchpad)
++    assert_eq!(layout.windows().count(), 1);
++}
++
++#[test]
++fn scratchpad_shared_across_workspaces() {
++    let ops = [
++        Op::AddOutput(1),
++        Op::AddWindow {
++            params: TestWindowParams::new(1),
++        },
++        Op::FocusWorkspaceDown,
++        Op::AddWindow {
++            params: TestWindowParams::new(2),
++        },
++        Op::MoveScratchpad { id: None }, // hide the window on this workspace
++        Op::FocusWorkspaceUp,            // back to the first workspace
++        Op::ScratchpadShow { id: None }, // the global scratchpad shows it here
++    ];
++
++    let layout = check_ops(ops);
++    layout.verify_invariants();
++
++    // The scratchpad is global (i3-style): a window hidden while on one
++    // workspace is shown on whichever workspace invokes the show.
++    assert_eq!(layout.windows().count(), 2);
++}
++
++#[test]
++fn scratchpad_stays_on_workspace() {
++    let ops = [
++        Op::AddOutput(1),
++        Op::AddWindow {
++            params: TestWindowParams::new(1),
++        },
++        Op::MoveScratchpad { id: None },
++        Op::FocusWorkspaceDown,
++        Op::FocusWorkspaceUp, // Return to original workspace
++        Op::ScratchpadShow { id: None },   // Now scratchpad should show
++    ];
++
++    let layout = check_ops(ops);
++    layout.verify_invariants();
++
++    // Scratchpad should be visible when we return to its workspace
++    assert_eq!(layout.windows().count(), 1);
++}
++
++#[test]
++fn scratchpad_with_floating() {
++    let ops = [
++        Op::AddOutput(1),
++        Op::AddWindow {
++            params: TestWindowParams::new(1),
++        },
++        Op::ToggleWindowFloating { id: None },
++        Op::MoveScratchpad { id: None },
++        Op::ScratchpadShow { id: None },
++    ];
++
++    let layout = check_ops(ops);
++    layout.verify_invariants();
++
++    // Scratchpad should work with floating windows
++    assert_eq!(layout.windows().count(), 1);
++}
++
++#[test]
++fn scratchpad_show_by_id() {
++    let ops = [
++        Op::AddOutput(1),
++        Op::AddWindow {
++            params: TestWindowParams::new(1),
++        },
++        Op::AddWindow {
++            params: TestWindowParams::new(2),
++        },
++        Op::AddWindow {
++            params: TestWindowParams::new(3),
++        },
++        Op::MoveScratchpad { id: Some(1) },
++        Op::MoveScratchpad { id: Some(2) },
++        Op::MoveScratchpad { id: Some(3) },
++        Op::ScratchpadShow { id: Some(2) }, // Show window 2 specifically
++    ];
++
++    let layout = check_ops(ops);
++    layout.verify_invariants();
++
++    // Should have only window 2 visible (windows 1 and 3 are hidden scratchpads)
++    assert_eq!(layout.windows().count(), 1);
++}
++
++#[test]
++fn scratchpad_hide_by_id() {
++    let ops = [
++        Op::AddOutput(1),
++        Op::AddWindow {
++            params: TestWindowParams::new(1),
++        },
++        Op::AddWindow {
++            params: TestWindowParams::new(2),
++        },
++        Op::MoveScratchpad { id: Some(1) },
++        Op::ScratchpadShow { id: Some(1) }, // Show window 1
++        Op::ScratchpadShow { id: Some(1) }, // Hide window 1 again by id
++    ];
++
++    let layout = check_ops(ops);
++    layout.verify_invariants();
++
++    // Window 1 should be hidden, only window 2 visible
++    assert_eq!(layout.windows().count(), 1);
++}
++
+ fn parent_id_causes_loop(layout: &Layout<TestWindow>, id: usize, mut parent_id: usize) -> bool {
+     if parent_id == id {
+         return true;
+--- a/src/layout/tile.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/src/layout/tile.rs	2026-12-17 09:56:57.597360017 -0600
+@@ -81,6 +81,9 @@
+     /// Currently selected preset height index when this tile is floating.
+     pub(super) floating_preset_height_idx: Option<usize>,
+ 
++    /// Whether this window is marked as a scratchpad window.
++    pub(super) is_scratchpad: bool,
++
+     /// The animation upon opening a window.
+     open_animation: Option<OpenAnimation>,
+ 
+@@ -200,6 +203,7 @@
+             floating_pos: None,
+             floating_preset_width_idx: None,
+             floating_preset_height_idx: None,
++            is_scratchpad: false,
+             open_animation: None,
+             resize_animation: None,
+             move_x_animation: None,
+--- a/src/layout/workspace.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/src/layout/workspace.rs	2026-12-17 16:36:43.455920658 -0600
+@@ -448,6 +448,9 @@
+         self.tiles_mut().map(Tile::window_mut)
+     }
+ 
++    // Hidden scratchpad tiles are deliberately not part of tiles()/windows():
++    // they are not part of the workspace layout. IPC reports them separately
++    // through tiles_with_ipc_layouts().
+     pub fn tiles(&self) -> impl Iterator<Item = &Tile<W>> + '_ {
+         let scrolling = self.scrolling.tiles();
+         let floating = self.floating.tiles();
+@@ -1566,6 +1569,45 @@
+         }
+     }
+ 
++    /// Add a scratchpad tile that was removed from another workspace.
++    /// This is used when showing a scratchpad window on a different workspace than where it was hidden.
++    pub fn add_scratchpad_tile(&mut self, tile: Tile<W>) {
++        self.floating.add_tile(tile, true);
++        self.floating_is_active = FloatingActive::Yes;
++    }
++
++    /// Remove a window from this workspace's layouts and return it as a
++    /// scratchpad tile. The Layout owns the global hidden stack (i3-style:
++    /// one scratchpad for the whole compositor, not per workspace).
++    pub fn remove_to_scratchpad(&mut self, id: &W::Id) -> Tile<W> {
++        let mut tile = if self.floating.has_window(id) {
++            self.floating.remove_tile(id).tile
++        } else {
++            self.scrolling.remove_tile(id, Transaction::new()).tile
++        };
++
++        // Mark as scratchpad.
++        tile.is_scratchpad = true;
++
++        // Ensure it has a floating position (centered by default).
++        if tile.floating_pos.is_none() {
++            let size = tile.tile_size();
++            let working_area = self.floating.working_area();
++            let center_x = working_area.loc.x + (working_area.size.w - size.w) / 2.;
++            let center_y = working_area.loc.y + (working_area.size.h - size.h) / 2.;
++            let pos = Point::from((center_x, center_y));
++            let pos = self.floating.logical_to_size_frac(pos);
++            tile.floating_pos = Some(pos);
++        }
++
++        // Adjust focus if needed.
++        if self.floating_is_active.get() && self.floating.is_empty() {
++            self.floating_is_active = FloatingActive::No;
++        }
++
++        tile
++    }
++
+     pub fn has_windows(&self) -> bool {
+         self.windows().next().is_some()
+     }
+--- a/src/niri.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/src/niri.rs	2026-12-17 15:24:36.012275818 -0600
+@@ -1258,8 +1258,18 @@
+                 surface: Some(surface),
+             } = &self.niri.keyboard_focus
+             {
++                // Search the scratchpad too: a window hidden while focused is
++                // no longer part of the layout, and without this its focused
++                // flag sticks, leaving two "focused" windows for the IPC diff
++                // loop to alternate between forever.
+                 if let Some((mapped, _)) = self.niri.layout.find_window_and_output_mut(surface) {
+                     mapped.set_is_focused(false);
++                } else if let Some(mapped) = self
++                    .niri
++                    .layout
++                    .find_hidden_scratchpad_window_mut(surface)
++                {
++                    mapped.set_is_focused(false);
+                 }
+             }
+             if let KeyboardFocus::Layout {
+@@ -2168,7 +2178,7 @@
+             },
+         );
+ 
+-        self.niri.layout.with_windows(|mapped, _, _, _| {
++        self.niri.layout.with_windows(|mapped, _, _, _, _| {
+             let id = mapped.id().get();
+             let props = with_toplevel_role(mapped.toplevel(), |role| {
+                 gnome_shell_introspect::WindowProperties {
+--- a/src/protocols/foreign_toplevel.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/src/protocols/foreign_toplevel.rs	2026-12-17 09:56:57.598158169 -0600
+@@ -117,7 +117,7 @@
+     // Save the focused window for last, this way when the focus changes, we will first deactivate
+     // the previous window and only then activate the newly focused window.
+     let mut focused = None;
+-    state.niri.layout.with_windows(|mapped, output, _, _| {
++    state.niri.layout.with_windows(|mapped, output, _, _, _| {
+         let toplevel = mapped.toplevel();
+         let wl_surface = toplevel.wl_surface();
+         with_toplevel_role_and_current(toplevel, |role, cur| {
+--- a/src/screencasting/mod.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/src/screencasting/mod.rs	2026-12-17 09:56:57.598121456 -0600
+@@ -486,7 +486,7 @@
+         let mut seen = HashSet::new();
+         let mut output_changed = vec![];
+ 
+-        self.layout.with_windows(|mapped, output, _, _| {
++        self.layout.with_windows(|mapped, output, _, _, _| {
+             seen.insert(mapped.window.clone());
+ 
+             let Some(output) = output else {
+--- a/src/ui/hotkey_overlay.rs	1969-12-31 18:00:01.000000000 -0600
++++ b/src/ui/hotkey_overlay.rs	2026-12-17 09:56:57.598188018 -0600
+@@ -257,6 +257,8 @@
+         &Action::ConsumeOrExpelWindowRight,
+         &Action::ToggleWindowFloating,
+         &Action::SwitchFocusBetweenFloatingAndTiling,
++        &Action::MoveScratchpad,
++        &Action::ScratchpadShow,
+         &Action::ToggleOverview,
+     ]);
+ 
+@@ -478,6 +480,10 @@
+         Action::SwitchFocusBetweenFloatingAndTiling => {
+             String::from("Switch Focus Between Floating and Tiling")
+         }
++        Action::MoveScratchpad => String::from("Move Window to Scratchpad"),
++        Action::MoveScratchpadById(_) => String::from("Move Window to Scratchpad"),
++        Action::ScratchpadShow => String::from("Toggle Scratchpad Window"),
++        Action::ScratchpadShowById(_) => String::from("Show Specific Scratchpad Window"),
+         Action::ToggleOverview => String::from("Open the Overview"),
+         Action::Screenshot(_, _) => String::from("Take a Screenshot"),
+         Action::Spawn(args) => format!(
