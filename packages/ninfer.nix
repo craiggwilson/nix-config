@@ -3,17 +3,17 @@
     { lib, pkgs, ... }:
     let
       cuda = pkgs.cudaPackages.cudatoolkit;
-      rev = "dc60e8e94c3562386389b3ded024223e7000ffd1";
+      rev = "06013e643f84b02ed73b3b01a21ff26dfb3aa224";
     in
     pkgs.stdenv.mkDerivation {
       pname = "ninfer";
-      version = "unstable-2026-12-10";
+      version = "unstable-2026-12-16";
 
       src = pkgs.fetchFromGitHub {
         owner = "Neroued";
         repo = "ninfer";
         inherit rev;
-        hash = "sha256-mVhOHklZs6gLrV1dQ9NEjXoZQZax8KRLqK8VJM3kg1s=";
+        hash = "sha256-TEIJzySdPwcaR8Fd0jvQD8DpAtOssAWeIyh2o2JajsM=";
       };
 
       __structuredAttrs = true;
