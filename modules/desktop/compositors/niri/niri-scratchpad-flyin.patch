@@ -1,0 +1,35 @@
+diff -ruN a/src/layout/workspace.rs b/src/layout/workspace.rs
+--- a/src/layout/workspace.rs	2026-12-17 20:24:40.895159889 -0600
++++ b/src/layout/workspace.rs	2026-12-17 20:34:29.793173425 -0600
+@@ -1572,8 +1572,31 @@
+     /// Add a scratchpad tile that was removed from another workspace.
+     /// This is used when showing a scratchpad window on a different workspace than where it was hidden.
+     pub fn add_scratchpad_tile(&mut self, tile: Tile<W>) {
++        // Fly-in: seed the tile above the top edge instantly, then glide it
++        // into its landing spot with the floating layout's own move animation.
++        let id = tile.window().id().clone();
+         self.floating.add_tile(tile, true);
+         self.floating_is_active = FloatingActive::Yes;
++        let landed = self
++            .floating
++            .tiles_with_offsets()
++            .find(|(t, _)| t.window().id() == &id)
++            .map(|(_, pos)| pos);
++        if let Some(pos) = landed {
++            let area = self.floating.working_area();
++            self.floating.move_window(
++                Some(&id),
++                PositionChange::SetFixed(pos.x - area.loc.x),
++                PositionChange::SetFixed(-100000. - area.loc.y),
++                false,
++            );
++            self.floating.move_window(
++                Some(&id),
++                PositionChange::SetFixed(pos.x - area.loc.x),
++                PositionChange::SetFixed(pos.y - area.loc.y),
++                true,
++            );
++        }
+     }
+ 
+     /// Remove a window from this workspace's layouts and return it as a

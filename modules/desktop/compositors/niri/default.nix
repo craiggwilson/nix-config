@@ -39,7 +39,13 @@
         # Rollback is a revert of the change that introduced the patch.
         niriPackage = pkgs.niri.overrideAttrs (old: {
           # ++ not +: nix's + mis-coerces lists containing paths to strings.
-          patches = (old.patches or [ ]) ++ [ ./niri-scratchpad.patch ];
+          patches = (old.patches or [ ])
+          ++ [
+            ./niri-scratchpad.patch
+            # Drop-in fly-in when a scratchpad window appears; applied after
+            # the scratchpad patch above.
+            ./niri-scratchpad-flyin.patch
+          ];
         });
         # Toggle helper for the patched compositor. i3-style semantics:
         # visible on the active workspace -> hide; visible on another
@@ -282,8 +288,18 @@
 
                 focus-ring {
                     active-color "${colors.base0E}"
+                    active-gradient from="${colors.base0E}" to="${colors.base07}" angle=45
                     inactive-color "${colors.base03}"
                     urgent-color "${colors.base06}"
+                }
+
+                shadow {
+                    on
+                    softness 30
+                    spread 8
+                    offset x=0 y=5
+                    draw-behind-window false
+                    color "${colors.base11}b0"
                 }
 
                 insert-hint {
@@ -321,11 +337,12 @@
                     softness 40
                     draw-behind-window true
                     spread 25
-                    color "#7d0d2d70"
+                    color "${colors.base11}70"
                 }
 
                 focus-ring {
                     active-color "${colors.base08}"
+                    active-gradient from="${colors.base08}" to="${colors.base12}" angle=45
                 }
             }
           '';
