@@ -121,16 +121,15 @@ window-rule {
     block-out-from "screen-capture"
 }
 
-// Zoom utility windows need to float while the main meeting window tiles.
+// Zoom: tile the main meeting window, float all popups/menus/chat.
+// Covers all known app-ids (native "zoom", Flatpak "us.zoom.Zoom", new client
+// "Zoom Workplace"); exclude only the main window titles so they tile.
 window-rule {
-    match app-id=r#"^(?i)zoom(\.us)?$"#
+    match app-id=r#"^(?i)(zoom|us\.zoom\.zoom|zoom workplace)$"#
+    exclude title=r#"^(?i)zoom workplace - "#
+    exclude title=r#"^(?i)meeting$"#
     open-floating true
-}
-
-window-rule {
-    match app-id=r#"^(?i)zoom(\.us)?$"#
-    match title=r#"^Zoom Workplace"#
-    open-floating false
+    open-focused true
 }
 
 window-rule {
