@@ -24,7 +24,7 @@
         pkgs.gcc
         pkgs.glibc
         pkgs.hdwlinux.engflow_auth
-        pkgs.libz
+        pkgs.zlib
         pkgs.pkg-config
         pkgs.bazel-buildtools
 
@@ -91,7 +91,7 @@
 
       LD_LIBRARY_PATH = lib.makeLibraryPath [
         pkgs.glibc
-        pkgs.libz
+        pkgs.zlib
         pkgs.openssl
       ];
 

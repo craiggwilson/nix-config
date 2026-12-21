@@ -15,7 +15,7 @@
         pkgs.bazelisk
         pkgs.gcc
         pkgs.glibc
-        pkgs.libz
+        pkgs.zlib
         pkgs.pkg-config
         pkgs.stable.bazel-buildtools
 
