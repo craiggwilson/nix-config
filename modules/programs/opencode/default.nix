@@ -258,8 +258,6 @@
 
           themes.hdwlinux = opencodeTheme;
 
-          skills = config.hdwlinux.ai.clients.skills;
-
           settings = {
             inherit providers;
             # v2 dropped small_model; the built-in title agent carries the fast model now.

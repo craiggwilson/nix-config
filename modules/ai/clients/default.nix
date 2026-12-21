@@ -378,6 +378,19 @@
           ) config.hdwlinux.ai.clients.mcpServersWithoutSecrets;
         };
 
+        # Render skills to ~/.agents/skills, the cross-harness Agent Skills
+        # location (agentskills.io): OpenCode discovers it as a global
+        # compatibility source, and Codex and Pi read it natively, so skills
+        # need no per-harness adapter. Harnesses that keep their own directory
+        # (Claude Code reads ~/.claude/skills) can symlink it.
+        config.home.file = lib.mapAttrs' (
+          name: path:
+          lib.nameValuePair ".agents/skills/${name}" {
+            source = path;
+            recursive = true;
+          }
+        ) config.hdwlinux.ai.clients.skills;
+
         config.hdwlinux.ai.clients.tools = {
           bash = {
             "*" = "allow";
@@ -411,6 +424,9 @@
           };
           external_directory = {
             "*" = "ask";
+            # Skills render to ~/.agents/skills; reading their supporting
+            # files must not prompt.
+            "~/.agents/*" = "allow";
             "~/.cargo/*" = "allow";
             "~/.config/opencode/*" = "allow";
             "~/.local/share/opencode/worktree/*" = "allow";
