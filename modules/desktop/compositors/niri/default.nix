@@ -42,8 +42,8 @@
           patches = (old.patches or [ ])
           ++ [
             ./niri-scratchpad.patch
-            # Drop-in fly-in when a scratchpad window appears; applied after
-            # the scratchpad patch above.
+            # Scratchpad window fly-in (when it appears) and fly-out (when it
+            # is dismissed); applied after the scratchpad patch above.
             ./niri-scratchpad-flyin.patch
           ];
         });

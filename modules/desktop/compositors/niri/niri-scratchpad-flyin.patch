@@ -1,6 +1,100 @@
+diff -ruN a/src/layout/mod.rs b/src/layout/mod.rs
+--- a/src/layout/mod.rs	2026-12-20 20:00:31.435036792 -0600
++++ b/src/layout/mod.rs	2026-12-20 20:00:31.437204318 -0600
+@@ -2727,6 +2727,20 @@
+                 }
+             }
+         }
++
++        // Scratchpad fly-out: once a hiding tile's fly-out animation is done,
++        // move it from the workspace to the global hidden stack. Collected
++        // first because workspaces_mut() holds a mutable borrow of self.
++        let mut finished: Vec<Tile<W>> = Vec::new();
++        for workspace in self.workspaces_mut() {
++            let ids: Vec<W::Id> = workspace.scratchpad_flyout_done().collect();
++            for id in ids {
++                finished.push(workspace.remove_to_scratchpad(&id));
++            }
++        }
++        for tile in finished {
++            self.hidden_scratchpad.push(tile);
++        }
+     }
+ 
+     pub fn are_animations_ongoing(&self, output: Option<&Output>) -> bool {
+@@ -3282,6 +3296,9 @@
+     }
+ 
+     pub fn move_scratchpad(&mut self, window: Option<&W::Id>) {
++        // Whether the target's workspace is the one the user is looking at.
++        let active_ws_id = self.active_workspace().map(|ws| ws.id());
++
+         // A window that is already hidden in the scratchpad or no longer exists
+         // is not in any workspace layout; ignore it instead of panicking.
+         let workspace = if let Some(window) = window {
+@@ -3303,7 +3320,17 @@
+             return;
+         };
+ 
+-        // The hidden tile goes on the Layout's single global stack.
++        // Fly the tile out of view when it is dismissed on the workspace the
++        // user is looking at; the hidden stack gets it once the fly-out
++        // animation finishes. Everywhere else, hide it immediately so the
++        // hidden stack is up to date synchronously: a tiling window cannot
++        // float-fly, and the toggle's cross-workspace summon hides the window
++        // here and pops it onto the active workspace right after, so it must
++        // already be on the hidden stack.
++        let dismissing_here = active_ws_id.is_some_and(|id| workspace.id() == id);
++        if dismissing_here && workspace.animate_scratchpad_flyout(&target) {
++            return;
++        }
+         let tile = workspace.remove_to_scratchpad(&target);
+         self.hidden_scratchpad.push(tile);
+     }
+diff -ruN a/src/layout/tile.rs b/src/layout/tile.rs
+--- a/src/layout/tile.rs	2026-12-20 20:00:31.439058852 -0600
++++ b/src/layout/tile.rs	2026-12-20 20:00:31.441540637 -0600
+@@ -84,6 +84,13 @@
+     /// Whether this window is marked as a scratchpad window.
+     pub(super) is_scratchpad: bool,
+ 
++    /// Whether this tile is flying out of view to be hidden as a scratchpad.
++    ///
++    /// The tile stays in the workspace layout until its fly-out move
++    /// animation finishes; Layout::advance_animations then notices the
++    /// finished animation and moves the tile to the global hidden stack.
++    pub(super) scratchpad_hiding: bool,
++
+     /// The animation upon opening a window.
+     open_animation: Option<OpenAnimation>,
+ 
+@@ -204,6 +211,7 @@
+             floating_preset_width_idx: None,
+             floating_preset_height_idx: None,
+             is_scratchpad: false,
++            scratchpad_hiding: false,
+             open_animation: None,
+             resize_animation: None,
+             move_x_animation: None,
+@@ -635,6 +643,15 @@
+         self.move_y_animation = None;
+     }
+ 
++    /// Whether all of this tile's move animations are done (or were never
++    /// started).
++    pub fn move_animations_done(&self) -> bool {
++        let done = |anim: &Option<MoveAnimation>| {
++            anim.as_ref().is_none_or(|move_| move_.anim.is_done())
++        };
++        done(&self.move_x_animation) && done(&self.move_y_animation)
++    }
++
+     pub fn animate_alpha(&mut self, from: f64, to: f64, config: niri_config::Animation) {
+         let from = from.clamp(0., 1.);
+         let to = to.clamp(0., 1.);
 diff -ruN a/src/layout/workspace.rs b/src/layout/workspace.rs
---- a/src/layout/workspace.rs	2026-12-17 20:24:40.895159889 -0600
-+++ b/src/layout/workspace.rs	2026-12-17 20:34:29.793173425 -0600
+--- a/src/layout/workspace.rs	2026-12-20 20:00:31.443662896 -0600
++++ b/src/layout/workspace.rs	2026-12-20 20:00:31.445735154 -0600
 @@ -1572,8 +1572,31 @@
      /// Add a scratchpad tile that was removed from another workspace.
      /// This is used when showing a scratchpad window on a different workspace than where it was hidden.
@@ -33,3 +127,55 @@ diff -ruN a/src/layout/workspace.rs b/src/layout/workspace.rs
      }
  
      /// Remove a window from this workspace's layouts and return it as a
+@@ -1588,6 +1611,9 @@
+ 
+         // Mark as scratchpad.
+         tile.is_scratchpad = true;
++        // The tile is no longer flying out; a later show must not have the
++        // fly-out completion check grab it again.
++        tile.scratchpad_hiding = false;
+ 
+         // Ensure it has a floating position (centered by default).
+         if tile.floating_pos.is_none() {
+@@ -1608,6 +1634,41 @@
+         tile
+     }
+ 
++    /// Start a fly-out animation for a scratchpad tile: glide it up out of
++    /// view, the reverse of add_scratchpad_tile's fly-in.
++    ///
++    /// The tile stays in the floating layout, flagged scratchpad_hiding,
++    /// until its move animation finishes; Layout::advance_animations then
++    /// moves it to the global hidden stack. Returns false when the window is
++    /// not in the floating layout, so the caller can hide it immediately.
++    pub fn animate_scratchpad_flyout(&mut self, id: &W::Id) -> bool {
++        let Some((tile, pos)) = self
++            .floating
++            .tiles_with_offsets_mut()
++            .find(|(t, _)| t.window().id() == id)
++        else {
++            return false;
++        };
++        // Flag before starting the animation: the completion check must never
++        // see a finished animation on an unflagged tile.
++        tile.scratchpad_hiding = true;
++        let area = self.floating.working_area();
++        self.floating.move_window(
++            Some(id),
++            PositionChange::SetFixed(pos.x - area.loc.x),
++            PositionChange::SetFixed(-100000. - area.loc.y),
++            true,
++        );
++        true
++    }
++
++    /// IDs of scratchpad tiles whose fly-out animation has finished.
++    pub fn scratchpad_flyout_done(&self) -> impl Iterator<Item = W::Id> + '_ {
++        self.floating.tiles().filter(|tile| {
++            tile.scratchpad_hiding && tile.move_animations_done()
++        }).map(|tile| tile.window().id().clone())
++    }
++
+     pub fn has_windows(&self) -> bool {
+         self.windows().next().is_some()
+     }
