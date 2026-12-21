@@ -98,6 +98,59 @@ in
           files = qwen4Files ++ [ qwen4MtpFile ];
         };
 
+        # Vision/video: the mmproj carries clip.vision.projector_type =
+        # muse-glimmer-1.5, handled by upstream mtmd (llama.cpp PR #35153,
+        # carried by the pinned b13559 tag). The INT4 Q4_K_M projector is the
+        # exact conversion of Meta's INT4 vision weights, pairing with the
+        # INT4-QAT-derived text model; switch to the BF16 mmproj only if
+        # vision quality disappoints.
+        # No categories or priority yet, so alias routing keeps preferring
+        # qwen4-35B-A3B; call Glimmer by its model id until we decide its role.
+        "Muse-Glimmer-1.5-30B-UD-Q4_K_XL" = {
+          type = "gguf";
+          backends = [ "llama-cpp" ];
+          settings.llama-cpp = {
+            ctx-size = 131072;
+            flash-attn = true;
+            fit = "off";
+            jinja = true;
+            load-mode = "none";
+            mmproj-offload = true;
+            n-gpu-layers = "all";
+            parallel = 1;
+            # Meta's recommended sampling; the server defaults are temp 0.80, top-k 40.
+            temp = 1.0;
+            top-k = 64;
+            # DFlash-2 block-diffusion drafter: Meta measured shorter drafts as
+            # slower than the 16-token block, so keep n-max at 15.
+            spec-type = "draft-dflash2";
+            spec-draft-n-max = 15;
+          };
+          files = [
+            {
+              type = "huggingface";
+              role = "model";
+              repo = "unsloth/Muse-Glimmer-1.5-30B-GGUF";
+              name = "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf";
+              sha256 = "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa";
+            }
+            {
+              type = "huggingface";
+              role = "mmproj";
+              repo = "unsloth/Muse-Glimmer-1.5-30B-GGUF";
+              name = "mmproj-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
+              sha256 = "117d56155de6e58119cc05d29ec1a7a9870c27430ec519648c3323bd3179a629";
+            }
+            {
+              type = "huggingface";
+              role = "draft";
+              repo = "unsloth/Muse-Glimmer-1.5-30B-GGUF";
+              name = "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
+              sha256 = "06617fd223cfaaa9ced6eb06d926a63e28b91f3ddfe9601de39933203f0e4be9";
+            }
+          ];
+        };
+
         "Qwen3-Embedding-8B-Q8_0" = {
           type = "gguf";
           categories = [ "embedding" ];
