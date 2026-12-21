@@ -331,9 +331,12 @@
           ++ (lib.optionals (topExists && lib.match "^[a-z0-9]+(-[a-z0-9]+)*$" skillName == null) [
             "${name}: skill name '${skillName}' is not kebab-case (^[a-z0-9]+(-[a-z0-9]+)*$)"
           ])
-          ++ (lib.optionals (topExists && (builtins.stringLength skillName < 1 || builtins.stringLength skillName > 64)) [
-            "${name}: skill name is ${toString (builtins.stringLength skillName)} characters (limit 1-64)"
-          ])
+          ++ (lib.optionals
+            (topExists && (builtins.stringLength skillName < 1 || builtins.stringLength skillName > 64))
+            [
+              "${name}: skill name is ${toString (builtins.stringLength skillName)} characters (limit 1-64)"
+            ]
+          )
           ++ (lib.optionals (topExists && description == "") [ "${name}: missing description" ])
           ++ (lib.optionals (topExists && builtins.stringLength description > 1024) [
             "${name}: description is ${toString (builtins.stringLength description)} characters (limit 1024)"
@@ -348,7 +351,10 @@
           let
             problems = lintSkill name path;
           in
-          if problems == [ ] then path else throw ("Skill lint failed:\n- " + lib.concatStringsSep "\n- " problems);
+          if problems == [ ] then
+            path
+          else
+            throw ("Skill lint failed:\n- " + lib.concatStringsSep "\n- " problems);
       in
       {
         options.hdwlinux.ai.clients = {

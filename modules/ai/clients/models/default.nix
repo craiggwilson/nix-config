@@ -18,44 +18,41 @@
 
         # A group registers one provider binding per API format for clients
         # that cannot multiplex formats under a single provider.
-        groupType = lib.types.submodule (
-          { ... }:
-          {
-            options = {
-              format = lib.mkOption {
-                description = "API format this group's provider binding speaks.";
-                type = lib.types.enum [
-                  "anthropic"
-                  "completions"
-                  "gemini"
-                  "responses"
-                ];
-              };
-
-              id = lib.mkOption {
-                description = "Provider id this group registers under.";
-                type = lib.types.str;
-              };
-
-              modelIdPrefix = lib.mkOption {
-                description = "Prefix of provider-discovered model ids claimed by this group.";
-                type = lib.types.nullOr lib.types.str;
-                default = null;
-              };
-
-              name = lib.mkOption {
-                description = "Human-readable group name.";
-                type = lib.types.str;
-              };
-
-              ownedBy = lib.mkOption {
-                description = "Model owner whose discovered models route to this group; checked before modelIdPrefix.";
-                type = lib.types.nullOr lib.types.str;
-                default = null;
-              };
+        groupType = lib.types.submodule (_: {
+          options = {
+            format = lib.mkOption {
+              description = "API format this group's provider binding speaks.";
+              type = lib.types.enum [
+                "anthropic"
+                "completions"
+                "gemini"
+                "responses"
+              ];
             };
-          }
-        );
+
+            id = lib.mkOption {
+              description = "Provider id this group registers under.";
+              type = lib.types.str;
+            };
+
+            modelIdPrefix = lib.mkOption {
+              description = "Prefix of provider-discovered model ids claimed by this group.";
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+
+            name = lib.mkOption {
+              description = "Human-readable group name.";
+              type = lib.types.str;
+            };
+
+            ownedBy = lib.mkOption {
+              description = "Model owner whose discovered models route to this group; checked before modelIdPrefix.";
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+          };
+        });
 
         providerType = lib.types.submodule (
           { name, ... }:

@@ -66,7 +66,13 @@ let
       arch ? "",
     }:
     pkgs.vscode-utils.extensionFromVscodeMarketplace {
-      inherit publisher name version hash arch;
+      inherit
+        publisher
+        name
+        version
+        hash
+        arch
+        ;
     };
 
   # ---------------------------------------------------------------------------

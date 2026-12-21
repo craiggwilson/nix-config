@@ -43,13 +43,12 @@
             misc = true;
             openai = true;
           };
-          allowProviders =
-            [
-              "fireworks-ai"
-              "github-copilot"
-              "opencode"
-            ]
-            ++ map (group: group.id) config.hdwlinux.ai.clients.models.providers.agentgateway.groups;
+          allowProviders = [
+            "fireworks-ai"
+            "github-copilot"
+            "opencode"
+          ]
+          ++ map (group: group.id) config.hdwlinux.ai.clients.models.providers.agentgateway.groups;
         };
       };
   };

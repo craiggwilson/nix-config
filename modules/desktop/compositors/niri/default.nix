@@ -39,8 +39,7 @@
         # Rollback is a revert of the change that introduced the patch.
         niriPackage = pkgs.niri.overrideAttrs (old: {
           # ++ not +: nix's + mis-coerces lists containing paths to strings.
-          patches = (old.patches or [ ])
-          ++ [
+          patches = (old.patches or [ ]) ++ [
             ./niri-scratchpad.patch
             # Scratchpad window fly-in (when it appears) and fly-out (when it
             # is dismissed); applied after the scratchpad patch above.

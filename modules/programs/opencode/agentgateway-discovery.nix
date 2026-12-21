@@ -3,7 +3,12 @@
     tags = [ "profile:ai" ];
 
     homeManager =
-      { config, lib, pkgs, ... }:
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
       let
         plugin = pkgs.runCommand "opencode-agentgateway-discovery" { } ''
           mkdir -p "$out"
