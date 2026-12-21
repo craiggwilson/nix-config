@@ -271,6 +271,84 @@
             };
           };
         };
+
+        # Lint a skill directory against the portable Agent Skills rules;
+        # returns a list of human-readable problems (empty when valid).
+        # Harnesses derive skill IDs from the directory name (the attrset key
+        # in hdwlinux.ai.clients.skills), so a nested SKILL.md mints a phantom
+        # ID — how git, jujutsu, and slack once collapsed onto a single
+        # "skill" ID.
+        # shortcut: frontmatter is parsed line-by-line (first `name:` /
+        # `description:` occurrence); upgrade to a YAML parser if folded or
+        # multi-line descriptions ever show up.
+        lintSkill =
+          name: path:
+          let
+            # Every file under dir, recursively.
+            listFiles =
+              dir:
+              let
+                entries = builtins.readDir dir;
+              in
+              builtins.concatMap (
+                entry:
+                let
+                  entryPath = "${dir}/${entry}";
+                in
+                if entries.${entry} == "directory" then listFiles entryPath else [ entryPath ]
+              ) (builtins.attrNames entries);
+
+            skillMds = lib.filter (f: lib.hasSuffix "/SKILL.md" f) (listFiles path);
+            skillMd = "${path}/SKILL.md";
+            topExists = builtins.pathExists skillMd;
+
+            # Text between the first pair of `---` frontmatter delimiters.
+            frontmatter =
+              text:
+              let
+                parts = lib.splitString "---" text;
+              in
+              if lib.length parts >= 2 then lib.elemAt parts 1 else "";
+
+            fieldValue =
+              key: fm:
+              let
+                matches = lib.filter (line: lib.hasPrefix "${key}: " line) (lib.splitString "\n" fm);
+              in
+              if matches == [ ] then "" else lib.removePrefix "${key}: " (lib.head matches);
+
+            fm = frontmatter (if topExists then builtins.readFile skillMd else "");
+            skillName = fieldValue "name" fm;
+            description = fieldValue "description" fm;
+          in
+          (lib.optionals (!topExists) [ "${name}: missing SKILL.md" ])
+          ++ (lib.optionals (topExists && lib.length skillMds > 1) [
+            "${name}: ${toString (lib.length skillMds)} SKILL.md files found — keep exactly one at the top level; nested ones mint phantom skill IDs"
+          ])
+          ++ (lib.optionals (topExists && skillName != name) [
+            "${name}: frontmatter name '${skillName}' does not match the skill directory '${name}'"
+          ])
+          ++ (lib.optionals (topExists && lib.match "^[a-z0-9]+(-[a-z0-9]+)*$" skillName == null) [
+            "${name}: skill name '${skillName}' is not kebab-case (^[a-z0-9]+(-[a-z0-9]+)*$)"
+          ])
+          ++ (lib.optionals (topExists && (builtins.stringLength skillName < 1 || builtins.stringLength skillName > 64)) [
+            "${name}: skill name is ${toString (builtins.stringLength skillName)} characters (limit 1-64)"
+          ])
+          ++ (lib.optionals (topExists && description == "") [ "${name}: missing description" ])
+          ++ (lib.optionals (topExists && builtins.stringLength description > 1024) [
+            "${name}: description is ${toString (builtins.stringLength description)} characters (limit 1024)"
+          ]);
+
+        # Throw on lint problems so every evaluation that renders the skills
+        # fails — assertions on home-manager configs embedded in NixOS are not
+        # enforced by system builds (verified: a nested SKILL.md passed the
+        # toplevel build), so the gate lives in the render path itself.
+        lintedSkillSource =
+          name: path:
+          let
+            problems = lintSkill name path;
+          in
+          if problems == [ ] then path else throw ("Skill lint failed:\n- " + lib.concatStringsSep "\n- " problems);
       in
       {
         options.hdwlinux.ai.clients = {
@@ -386,7 +464,7 @@
         config.home.file = lib.mapAttrs' (
           name: path:
           lib.nameValuePair ".agents/skills/${name}" {
-            source = path;
+            source = lintedSkillSource name path;
             recursive = true;
           }
         ) config.hdwlinux.ai.clients.skills;
