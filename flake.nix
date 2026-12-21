@@ -16,8 +16,12 @@
 
   inputs = {
     # Personal projects. Fetched the same way on every machine; update the lock
-    # with `nix flake update hdwlinux-private` after pushing to the remote.
+    # with `nix flake update <input>` after pushing to the remote.
     hdwlinux-private.url = "github:craiggwilson/nix-private";
+    gdmd = {
+      url = "github:craiggwilson/gws-docs-markdown";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     substrate = {
       url = "github:craiggwilson/substrate";
       inputs.nixpkgs.follows = "nixpkgs";

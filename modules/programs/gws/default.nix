@@ -11,20 +11,25 @@
       }:
       let
         gwsSrc = inputs.googleworkspace-cli;
-        python = pkgs.python3.withPackages (ps: [
-          ps.markdown-it-py
-          ps.mdit-py-plugins
-          ps.pyyaml
-        ]);
 
         # Materialize credentials at execution time rather than persisting them.
         gws = wrap.package {
           package = gwsSrc.packages.${pkgs.stdenv.hostPlatform.system}.gws;
           secrets.scope = "gws";
         };
+
+        # gdmd shells out to `gws` for every Google API call, so reuse the
+        # credentials-materializing wrapper above instead of the plain nixpkgs
+        # gws its own package would bundle by default.
+        gdmd = inputs.gdmd.packages.${pkgs.stdenv.hostPlatform.system}.gdmd.override {
+          inherit gws;
+        };
       in
       {
-        home.packages = [ gws ];
+        home.packages = [
+          gws
+          gdmd
+        ];
 
         secretspec.entries.GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE = {
           description = "Google Workspace CLI OAuth user credentials (JSON with refresh token).";
@@ -47,19 +52,7 @@
           gws-sheets = "${gwsSrc}/skills/gws-sheets";
           gws-sheets-read = "${gwsSrc}/skills/gws-sheets-read";
           gws-sheets-append = "${gwsSrc}/skills/gws-sheets-append";
-          gws-docs-markdown = toString (
-            pkgs.runCommand "gws-docs-markdown-skill" { } ''
-              mkdir -p $out/bin
-              cp -r ${./skill-gws-docs-markdown}/* $out/
-
-              cat > $out/bin/md2gdoc <<WRAPPER
-              #!${pkgs.bash}/bin/bash
-              exec ${python}/bin/python3 $out/md2gdoc.py "\$@"
-              WRAPPER
-              chmod +x $out/bin/md2gdoc
-              ${pkgs.gnused}/bin/sed -i "s|\$MD2GDOC|$out/bin/md2gdoc|g" $out/SKILL.md
-            ''
-          );
+          gdmd = "${inputs.gdmd}/skills/gdmd";
         };
       };
   };
