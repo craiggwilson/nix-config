@@ -1,11 +1,13 @@
 ---
 name: kb
-description: Knowledge base conventions and session workflow for the Obsidian vaults at ~/Projects/github.com/craiggwilson/kb (personal) and ~/Projects/github.com/craiggwilson/kb-work (MongoDB work)
+description: Knowledge base conventions and session workflow for the Obsidian vaults at ~/Projects/github.com/craiggwilson/kb (personal) and ~/Projects/github.com/craiggwilson/kb-work (MongoDB work). Use when capturing something to the KB inbox, processing the inbox into notes, researching a topic into atomic notes, or starting, working on, saving, or archiving a KB project — even when the user only mentions an inbox item, a note, a MOC, or a project session without naming the knowledge base.
 ---
 
 # Knowledge Base (KB)
 
 Framework for working with Craig's Obsidian knowledge base. Both vaults use the **same** conventions, file types, frontmatter, and session workflow — only the content and location differ. Pick the right vault first, then follow the shared rules below.
+
+Companion skills: use `obsidian-markdown` when creating or editing vault files; `jujutsu` for commit workflow detail.
 
 ## Which vault
 
@@ -89,6 +91,7 @@ Load detailed guidance based on context:
 | Research | `references/research.md` | Conducting research, creating new notes from investigation |
 | Project management | `references/project-management.md` | Starting, continuing, or completing a project |
 | Inbox processing | `references/process-inbox.md` | Processing inbox, synthesizing captures, clearing inbox items |
+| Inbox capture | `references/add-to-inbox.md` | Capturing a thought, fragment, or link into the inbox |
 
 ## Anti-Patterns
 

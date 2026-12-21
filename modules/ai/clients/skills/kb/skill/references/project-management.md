@@ -74,27 +74,28 @@ type: session
 
 ## Starting a New Project
 
-1. Create `projects/<name>/` directory
-2. Create `projects/<name>/<name>.md` from the project template
-3. Create `projects/<name>/progress.md` from the progress template — initial state
-4. Commit: `jj describe -m "project: start <name>" && jj new`
+1. If the user hasn't supplied them, ask for the goal, key people, priority, and due date
+2. Create `projects/<name>/` directory
+3. Create `projects/<name>/<name>.md` from the project template — fill frontmatter from what the user supplied
+4. Create `projects/<name>/progress.md` from the progress template — initial state
+5. Commit: `jj describe -m "project: start <name>" && jj new`
 
 ## Session Workflow
 
-**Starting**: Use `/kb-start-project-session`
+**Starting** a session:
 1. Read `progress.md` — orient fully before doing anything
 2. Read the most recent session file if more context is needed
 3. State understanding of current state before acting
 4. Do the work
 
-**Completing**: Use `/kb-complete-project-session`
+**Completing** a session:
 1. Update `progress.md` to reflect actual new state
 2. Create `sessions/YYYY-MM-DD.md`
 3. Commit: `jj describe -m "<project>: <description>" && jj new`
 
 ## Archiving a Project
 
-Use `/kb-archive-project` when a project is fully done.
+When a project is fully done:
 
 1. Update `progress.md` — write a final outcomes summary: what shipped, what didn't, key decisions made
 2. Set `status: archived` in `<name>.md` frontmatter, update `updated:` date
