@@ -102,7 +102,9 @@ export default class Spaces extends View {
     // Section replication (see sync.js): last-write stamps per machine key and
     // remote sections whose push to the owner has not landed yet.
     this.stamps = {};
-    this.pending = {};
+    // Distinct from `pending` (the git-check queue): same name clobbered the
+    // Set and killed refreshGit on its first call.
+    this.syncPending = {};
     this.syncing = false;
     this.reconnecting = JSON.parse(localStorage.getItem("machines.reconnecting") ?? "{}");
     for (const state of Object.values(this.reconnecting)) state.busy = false;
@@ -140,7 +142,7 @@ export default class Spaces extends View {
 
   // Persist a mutation where its owner lives: this machine's section goes to
   // its canonical file; a remote section is pushed to the owner's file,
-  // queued (this.pending) until the owner answers. The tick retries the queue
+  // queued (this.syncPending) until the owner answers. The tick retries the queue
   // and reconciles the local file, so a failed write is never lost.
   syncSave(m, state) {
     const key = machineKey(m);
@@ -150,7 +152,7 @@ export default class Spaces extends View {
       this.writeLocal(state, at);
       return;
     }
-    this.pending[key] = { section: state, at };
+    this.syncPending[key] = { section: state, at };
     this.pushSection(m);
   }
 
@@ -183,7 +185,7 @@ export default class Spaces extends View {
         if (machine.state !== "connected") continue;
         const key = machineKey(machine.name);
         try {
-          if (this.pending[key]) await this.pushSection(machine.name);
+          if (this.syncPending[key]) await this.pushSection(machine.name);
           else await this.pullRemote(machine.name);
         } catch { /* the machine went away mid-tick: nothing lost, retry later */ }
       }
@@ -215,7 +217,7 @@ export default class Spaces extends View {
 
   async pullRemote(machine) {
     const key = machineKey(machine);
-    if (this.pending[key]) return; // the queued edit is newer than anything the owner can show yet
+    if (this.syncPending[key]) return; // the queued edit is newer than anything the owner can show yet
     const r = await exec("sh", ["-c", `cat ${FILE} 2>/dev/null`], { on: machine, timeout: 15000 });
     if (r.code !== 0 || !r.stdout) return; // no file on the owner yet: keep the cache
     const file = JSON.parse(r.stdout);
@@ -230,7 +232,7 @@ export default class Spaces extends View {
 
   async pushSection(machine) {
     const key = machineKey(machine);
-    const job = this.pending[key];
+    const job = this.syncPending[key];
     if (!job) return;
     const payload = JSON.stringify({
       version: 1,
@@ -245,7 +247,7 @@ export default class Spaces extends View {
     const dir = FILE.slice(0, FILE.lastIndexOf("/"));
     const cmd = `mkdir -p ${dir} && printf %s '${payload.split("'").join("'\\''")}' > ${FILE}.next && mv ${FILE}.next ${FILE}`;
     const r = await exec("sh", ["-c", cmd], { on: machine, timeout: 15000 });
-    if (r.code === 0) delete this.pending[key];
+    if (r.code === 0) delete this.syncPending[key];
     // Non-zero or rejected (owner away): the job stays queued for the next tick.
   }
 
