@@ -117,6 +117,7 @@ implications:
 |:----|:------------|
 | `desktop` | Graphical desktop environment |
 | `programming` | Development tools |
+| `desktop:compositors:mango` | MangoWM compositor |
 | `desktop:compositors:niri` | Niri compositor |
 | `desktop:shells:noctalia` | Noctalia desktop shell |
 | `gaming` | Gaming support |

@@ -755,6 +755,6 @@
   "frameCloseGaps": true,
   "frameLauncherEmergeSide": "top",
   "frameLauncherEdgeHover": false,
-  "frameMode": "connected",
+  "frameMode": "separate",
   "configVersion": 42
 }

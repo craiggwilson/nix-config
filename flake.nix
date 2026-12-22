@@ -344,6 +344,7 @@
           # Desktop tags
           "desktop"
           "desktop:compositors:hyprland"
+          "desktop:compositors:mango"
           "desktop:compositors:niri"
           "desktop:flatpaks"
           "desktop:shells:custom"
