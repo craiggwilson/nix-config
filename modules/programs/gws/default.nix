@@ -18,12 +18,9 @@
           secrets.scope = "gws";
         };
 
-        # gdmd shells out to `gws` for every Google API call, so reuse the
-        # credentials-materializing wrapper above instead of the plain nixpkgs
-        # gws its own package would bundle by default.
-        gdmd = inputs.gdmd.packages.${pkgs.stdenv.hostPlatform.system}.gdmd.override {
-          inherit gws;
-        };
+        # gdmd talks to the Google APIs directly with its own OAuth
+        # credentials (`gdmd auth login`), so it takes no gws wiring.
+        gdmd = inputs.gdmd.packages.${pkgs.stdenv.hostPlatform.system}.gdmd;
       in
       {
         home.packages = [
