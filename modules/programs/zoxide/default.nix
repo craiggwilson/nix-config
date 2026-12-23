@@ -1,6 +1,6 @@
 {
   config.substrate.modules.programs.zoxide = {
-    tags = [ "profile:programming" ];
+    tags = [ "core:tools:system" ];
 
     homeManager =
       { config, ... }:

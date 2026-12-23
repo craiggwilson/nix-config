@@ -1,14 +1,15 @@
 {
   config.substrate.modules.programs.bat = {
-    tags = [ "profile:programming" ];
+    tags = [ "core:tools:system" ];
 
+    nixos = { pkgs, ... }: {
+      environment.systemPackages = [ pkgs.bat ];
+    };
+
+    # The package is system-wide; only the config stays in home. This mirrors
+    # the config file home-manager's programs.bat would generate.
     homeManager = {
-      programs.bat = {
-        enable = true;
-        config = {
-          theme = "base16";
-        };
-      };
+      xdg.configFile."bat/config".text = "--theme='base16'\n";
     };
   };
 }

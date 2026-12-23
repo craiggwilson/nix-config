@@ -1,9 +1,8 @@
 {
   config.substrate.modules.programs.jq = {
-    tags = [ "profile:programming" ];
-
-    homeManager = { pkgs, ... }: {
-      home.packages = [ pkgs.jq ];
+    tags = [ "core:tools:system" ];
+    nixos = { pkgs, ... }: {
+      environment.systemPackages = [ pkgs.jq ];
     };
   };
 }
