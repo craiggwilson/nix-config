@@ -413,11 +413,11 @@
         "substrate": "substrate"
       },
       "locked": {
-        "lastModified": 1798067445,
-        "narHash": "sha256-gtxS2MSOF8xXJ0qCQSPrDtOdgtAT5M6/QhG1wu1L9Vs=",
+        "lastModified": 1798080993,
+        "narHash": "sha256-+SV4CRDf74jDDY5p++RZho+UAPnZPvJV2g5B4hZpUVI=",
         "owner": "craiggwilson",
         "repo": "gws-docs-markdown",
-        "rev": "ca78b224ceb46100a48d166bacaf3977b2f342ce",
+        "rev": "49585908f6fd0667041dfa83c2db62611e31efe3",
         "type": "github"
       },
       "original": {
