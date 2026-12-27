@@ -71,6 +71,14 @@
     version = "0.7.0";
   };
 
+  # Fermion Research runtime: per-interpreter platform wheels, and this flake's
+  # Python is 3.14, so packages/fermion.nix fetches the cp314 manylinux wheel.
+  fermion-research = {
+    url = "https://files.pythonhosted.org/packages/a8/cb/162ec678155d34e6cb06664de06f16808d54c7666c0284e230412dfa5d33/fermion_research-0.3.41-cp314-cp314-manylinux_2_28_x86_64.whl";
+    hash = "sha256-R5hMnNUc4OaTNcy6EJLB28W1m00cy3Hcd6MQkIt9tUk=";
+    version = "0.3.41";
+  };
+
   # Community runner that fixes Legends of Runeterra under Riot Client v142+;
   # stock Proton breaks after the Oct 2026 client update.
   ge-proton-lor = {
@@ -148,6 +156,14 @@
     rev = "06013e643f84b02ed73b3b01a21ff26dfb3aa224";
     hash = "sha256-TEIJzySdPwcaR8Fd0jvQD8DpAtOssAWeIyh2o2JajsM=";
     version = "unstable-2026-12-16";
+  };
+
+  # cuBLAS runtime for Fermion's GPU engine — Fermion's own pinned pip
+  # dependency, since nixpkgs' cudaPackages.libcublas is a metadata-only stub.
+  nvidia-cublas-cu12 = {
+    url = "https://files.pythonhosted.org/packages/7b/ea/9b6c36aef90766eebb4763aded157039e797ae9789c9c216e960d1d3cd47/nvidia_cublas_cu12-12.9.3.13-py3-none-manylinux_2_27_x86_64.whl";
+    hash = "sha256-19UQVfFhsxfHEF3arpDnHtoFkCYHT/75PPfN4ohr/nI=";
+    version = "12.9.3.13";
   };
 
   oh-my-opencode-slim = {

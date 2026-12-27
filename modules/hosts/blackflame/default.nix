@@ -6,13 +6,18 @@ in
 {
   substrate.hosts.${hostname} = {
     system = "x86_64-linux";
-    # LLM hosting (Neutrino-2 via fermion) needs CUDA builds on this host.
-    # Safe at the Dec-26 lock: opencv's CUDA build is fixed upstream
-    # (0e302ec8), and the onnxruntime overlay keeps calibre/handy on CPU ORT
-    # regardless (neither uses a GPU execution provider). The NVIDIA driver
-    # comes from the hardware:system76-serval-ws tag implications
-    # (capability:graphics:nvidia), independent of this flag.
-    nixpkgsConfig.cudaSupport = true;
+    nixpkgsConfig = {
+      # Fermion Community License 1.1 (fermion-research) and NVIDIA cuBLAS are
+      # not OSI-free; both are used here under their personal-use terms.
+      allowUnfree = true;
+      # CUDA builds for LLM hosting (Neutrino-2 via fermion). Safe at the
+      # Dec-26 lock: opencv's CUDA build is fixed upstream (0e302ec8), and
+      # the onnxruntime overlay keeps calibre/handy on CPU ORT regardless
+      # (neither uses a GPU execution provider). The NVIDIA driver comes
+      # from the hardware:system76-serval-ws tag implications
+      # (capability:graphics:nvidia), independent of this flag.
+      cudaSupport = true;
+    };
     users = [ "craig@personal" ];
     tags = [
       "host:${hostname}"
@@ -33,6 +38,7 @@ in
       "role:audio-production"
       "role:video-production"
       "role:workstation"
+      "service:ai:fermion"
     ];
   };
 

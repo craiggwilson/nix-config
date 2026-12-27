@@ -4,7 +4,7 @@ let
 in
 {
   config.substrate.modules.ai.llm = {
-    tags = [ "service:ai:llm" ];
+    tags = [ "service:ai:models" ];
 
     nixos =
       {
@@ -48,10 +48,11 @@ in
                       default = name;
                     };
                     type = lib.mkOption {
-                      description = "Artifact format and loader family: GGUF for llama.cpp or .ninfer for NInfer.";
+                      description = "Artifact format and loader family: GGUF for llama.cpp, .ninfer for NInfer, or Fermion's packed .weights for the fermion runtime.";
                       type = lib.types.enum [
                         "gguf"
                         "ninfer"
+                        "fermion"
                       ];
                     };
                     backends = lib.mkOption {
@@ -60,6 +61,7 @@ in
                         lib.types.enum [
                           "llama-cpp"
                           "ninfer"
+                          "fermion"
                         ]
                       );
                       default = [ "llama-cpp" ];
