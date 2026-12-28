@@ -50,25 +50,26 @@ let
 
       # Every host builds its closure on the target machine itself.
       mkHost = hostname: {
-        build_on = hostname;
+        buildOn = hostname;
         machines.${hostname}.ssh = {
           hostname = fqdn hostname;
-          identity_file = "~/.ssh/deploy_ed25519";
+          identityFile = "~/.ssh/deploy_ed25519";
           username = "deploy";
         };
       };
     in
     {
+      # panix 0.14 unified its config schema onto camelCase (JSON v2) and
+      # rejects the snake_case names panix <= 0.13 used.
       flags = {
-        activation_mode = {
-          alltypes = "test";
-        };
+        activationMode.allTypes = "test";
 
-        local_machine_hostname = "none";
+        # "none" keeps every target remote, including the machine generating
+        # this config; 0.14's default (the runtime hostname) would make that
+        # machine's buildOn a validation error.
+        localMachineHostname = "none";
 
-        runtime = {
-          ssh_reachability_timeout = "10s";
-        };
+        runtime.sshReachabilityTimeout = "10s";
       };
 
       fleet = {

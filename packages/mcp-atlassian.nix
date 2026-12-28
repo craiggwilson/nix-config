@@ -11,6 +11,16 @@
           packageOverrides = _final: prev: { mcp = prev.mcp_1 or prev.mcp; };
         }).pkgs;
 
+      # fastmcp's pytest suite (pytest-check-hook's pytestCheckPhase, ungated
+      # by doCheck) fails in the build sandbox: an execnet import test exceeds
+      # pytest-timeout's 50s and an oauth-proxy storage test asserts a stale
+      # structure. 5786 tests pass and mcp-atlassian's stdio path touches
+      # none of it; the hook's escape hatch skips the suite while
+      # pythonImportsCheck still runs. Drop once nixpkgs carries a fix.
+      fastmcp = python3Packages.fastmcp.overrideAttrs (_old: {
+        dontUsePytestCheck = true;
+      });
+
       markdown-to-confluence = python3Packages.buildPythonPackage rec {
         pname = "markdown-to-confluence";
         version = pins.markdown-to-confluence.version;
@@ -65,7 +75,7 @@
         python3Packages.beautifulsoup4
         python3Packages.httpx
         python3Packages.mcp
-        python3Packages.fastmcp
+        fastmcp
         python3Packages.fakeredis
         python3Packages.python-dotenv
         python3Packages.markdownify
