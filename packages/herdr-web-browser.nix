@@ -1,18 +1,23 @@
 {
   substrate.packages.herdr-web-browser =
     { lib, pkgs, ... }:
+    let
+      pins = import ../lib/pins.nix;
+    in
     pkgs.rustPlatform.buildRustPackage (finalAttrs: {
       pname = "herdr-web-browser";
-      version = "1.6.2";
+      version = pins.herdr-web-browser.version;
 
       src = pkgs.fetchFromGitHub {
-        owner = "MattJColes";
-        repo = "herdr-web-browser";
-        rev = "b417e0b7e03cf0a80a52f25740d8bc5a8605cf8b";
-        hash = "sha256-Q0cew7QyczngEKPPC1jW9Z9p2o6j3jvqA2SYXudO/vs=";
+        inherit (pins.herdr-web-browser)
+          owner
+          repo
+          rev
+          hash
+          ;
       };
 
-      cargoHash = "sha256-pDRqsMOQtuU72J0xeMdVzSpPSaF2a/3lKcvYAk3AJkQ=";
+      cargoHash = "sha256-qDQcLxiWYYXUaWQSF8X6XAryFioBSBqOWtymnGzF3go=";
       nativeBuildInputs = [ pkgs.makeWrapper ];
 
       postInstall = ''

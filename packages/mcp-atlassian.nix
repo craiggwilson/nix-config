@@ -2,6 +2,7 @@
   substrate.packages.mcp-atlassian =
     { lib, pkgs, ... }:
     let
+      pins = import ../lib/pins.nix;
       # fastmcp and mcp-atlassian require mcp < 2; nixpkgs 26.11 ships mcp 2.x,
       # which also trips fastmcp-slim's meta.broken (broken when mcp >= 2).
       # Older locks only have mcp 1.x (no mcp_1 alias), hence the fallback.
@@ -12,12 +13,12 @@
 
       markdown-to-confluence = python3Packages.buildPythonPackage rec {
         pname = "markdown-to-confluence";
-        version = "0.6.5";
+        version = pins.markdown-to-confluence.version;
         format = "wheel";
 
         src = pkgs.fetchurl {
-          url = "https://files.pythonhosted.org/packages/b0/9a/fd541e53e8d15ad68edc5ade102772ad58f033b4ac67ccf1e2d1daaf5c8a/markdown_to_confluence-0.6.5-py3-none-any.whl";
-          sha256 = "sha256-dbfFV635TP9IkPPFupdt5ju+H0WXhwiMMIjqJ6OiUBg=";
+          url = pins.markdown-to-confluence.url;
+          sha256 = pins.markdown-to-confluence.hash;
         };
 
         dependencies = [
@@ -45,14 +46,12 @@
     in
     python3Packages.buildPythonApplication rec {
       pname = "mcp-atlassian";
-      version = "0.24.8";
+      version = pins.mcp-atlassian.version;
       pyproject = true;
 
       src = pkgs.fetchFromGitHub {
-        owner = "sooperset";
-        repo = "mcp-atlassian";
-        rev = "v${version}";
-        sha256 = "sha256-Ys4suJh9mZ+ezLp2n8tWwb9zFKqb/FKxey5sH9xFPbI=";
+        inherit (pins.mcp-atlassian) owner repo rev;
+        sha256 = pins.mcp-atlassian.hash;
       };
 
       build-system = [

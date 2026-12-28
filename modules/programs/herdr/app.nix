@@ -14,6 +14,7 @@
       }:
       let
         cfg = config.hdwlinux.programs.herdr;
+        pins = import ../../../lib/pins.nix;
         herdrApp = pkgs.hdwlinux.herdr-app;
         herdrWebBrowser = pkgs.hdwlinux.herdr-web-browser;
         agentMetadataPlugin = pkgs.runCommand "herdr-agent-metadata-plugin" { } ''
@@ -193,34 +194,44 @@
         # - herdr-obsidian (cunderw): rg/hc/tail/xdg-open/an editor over the
         #   vault, and ~/.claude transcripts to save an agent's reply.
         jjSrc = pkgs.fetchFromGitHub {
-          owner = "sebcbi1";
-          repo = "herdr-app-jj";
-          rev = "1ffdc17f5f36b50f3ee502fadf5abf3f4742c1fd";
-          hash = "sha256-WH5221VZXo6W1kLg390HQha26Y+Mzx9CQWK2QIxcG/c=";
+          inherit (pins.herdr-mod-jj)
+            owner
+            repo
+            rev
+            hash
+            ;
         };
         tabHostSrc = pkgs.fetchFromGitHub {
-          owner = "gadenbuie";
-          repo = "herdr-mod-tab-host";
-          rev = "e272a8238afe0d7c38e9091b95b3968f408fe57f";
-          hash = "sha256-wu0PJBBSPVOuw8b/wRiohc41AMOefqx556Wwa6x+SV0=";
+          inherit (pins.herdr-mod-tab-host)
+            owner
+            repo
+            rev
+            hash
+            ;
         };
         tttSrc = pkgs.fetchFromGitHub {
-          owner = "cha2maru";
-          repo = "herdr-ttt";
-          rev = "146ecb24ae5b86cba24cb2616e3336d176b9926c";
-          hash = "sha256-mAuDH0WTocHDcNt4yTilEHBwYxIjDJmTK7aL+M9iK6o=";
+          inherit (pins.herdr-mod-ttt)
+            owner
+            repo
+            rev
+            hash
+            ;
         };
         herdwatchSrc = pkgs.fetchFromGitHub {
-          owner = "bryan-duarte";
-          repo = "herdwatch";
-          rev = "55730af1513f235f1abb37d7d2d5c8222f3dd16c";
-          hash = "sha256-Zod8rNZuOKdRQFWyQEQhRmjtj0s86q7MNeBQTUjkcfE=";
+          inherit (pins.herdwatch)
+            owner
+            repo
+            rev
+            hash
+            ;
         };
         obsidianSrc = pkgs.fetchFromGitHub {
-          owner = "cunderw";
-          repo = "herdr-obsidian";
-          rev = "099878139ed7179180022214616d2ab59df52db0";
-          hash = "sha256-wc4wkiCoLo4rehs3RW6Dr30I7k7bIzT1VaHxZnd6v0U=";
+          inherit (pins.herdr-mod-obsidian)
+            owner
+            repo
+            rev
+            hash
+            ;
         };
 
         # jj-workspace: workspaces land in ~/Projects/workspaces/<repo>/<name>

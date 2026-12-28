@@ -2,15 +2,17 @@
   substrate.packages.oh-my-opencode-slim =
     { lib, pkgs, ... }:
     let
+      pins = import ../lib/pins.nix;
       pname = "oh-my-opencode-slim";
-      rev = "6123b1c7819ad70e629a1a9926b23c65a8e7f846";
-      version = "3.0.7-unstable-${lib.substring 0 7 rev}";
+      version = pins.oh-my-opencode-slim.version;
 
       src = pkgs.fetchFromGitHub {
-        owner = "alvinunreal";
-        repo = "oh-my-opencode-slim";
-        inherit rev;
-        hash = "sha256-njNm7dp2G23rZRIy8thNLOlA112OHDq0LWL0+cudbvY=";
+        inherit (pins.oh-my-opencode-slim)
+          owner
+          repo
+          rev
+          hash
+          ;
       };
 
       # The herdr-app keep/place path can leave spawned subagent panes
@@ -54,7 +56,7 @@
         outputHashMode = "recursive";
         outputHashAlgo = "sha256";
         # Re-pin when the nixpkgs Bun version changes its node_modules layout.
-        outputHash = "sha256-PZvz04DE1a1nYpS7B1fEhQD22zpkGuixB/2I1OC2TqQ=";
+        outputHash = "sha256-JPN4NDPKqsXOaE8z5MuwGjSwhxSS8LDXa43JPVmIfvE=";
       };
     in
     pkgs.stdenvNoCC.mkDerivation {

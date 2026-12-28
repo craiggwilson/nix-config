@@ -2,14 +2,16 @@
   substrate.packages.context7-mcp =
     { lib, pkgs, ... }:
     let
-      version = "4.9.3";
-      rev = "4ee27f090c0a94546438fc4d38555e882ec8c49f";
+      pins = import ../lib/pins.nix;
+      version = pins.context7-mcp.version;
 
       src = pkgs.fetchFromGitHub {
-        owner = "upstash";
-        repo = "context7";
-        inherit rev;
-        hash = "sha256-AZkuEskYyEnL+e4wRB3ThWWlhYyLwLAoRuIaSRjI/s8=";
+        inherit (pins.context7-mcp)
+          owner
+          repo
+          rev
+          hash
+          ;
       };
 
       # Fixed-output derivation for dependencies.
@@ -36,7 +38,7 @@
           cp pnpm-lock.yaml package.json $out/
         '';
 
-        outputHash = "sha256-GUEhw2Ja+uzPJXD0ALQZEiakcKNdg/eeQ0Tsq2XmJns=";
+        outputHash = "sha256-pGm92/dh4cPaJoOj96K4tliwqFHLowBROyo5DapA3Iw=";
         outputHashAlgo = "sha256";
         outputHashMode = "recursive";
       };

@@ -2,15 +2,17 @@
   substrate.packages.slackcli =
     { lib, pkgs, ... }:
     let
+      pins = import ../lib/pins.nix;
       pname = "slackcli";
-      version = "0.19.3";
+      version = pins.slackcli.version;
 
       src = pkgs.fetchFromGitHub {
-        owner = "shaharia-lab";
-        repo = "slackcli";
-        # Pin the release tag so the vendored dependency tree matches the source.
-        rev = "v0.19.3";
-        hash = "sha256-vHrkiKKrNh7dw6Cayub8hJ7ejwBdkRh/bKg+iY2Ycmo=";
+        inherit (pins.slackcli)
+          owner
+          repo
+          rev
+          hash
+          ;
       };
 
       # `bun install` is the only step that needs the network, so it is isolated
@@ -46,7 +48,7 @@
         # bun's node_modules layout drifts between bun versions even with a
         # frozen lockfile; this hash is for bun 1.4.4. Re-pin whenever the
         # nixpkgs bun major/minor or the slackcli version changes.
-        outputHash = "sha256-rLh3v7ZlDvecyJTUHQN/Hb7VTMl6+T8xIkWkf4x4KVo=";
+        outputHash = "sha256-DOkuqXb0kLedYQf7A/cDmxr3YkGHrUr9tAKQsSl+zbA=";
       };
     in
     pkgs.stdenv.mkDerivation rec {

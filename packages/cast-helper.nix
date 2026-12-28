@@ -1,15 +1,20 @@
 {
   substrate.packages.cast-helper =
     { lib, pkgs, ... }:
+    let
+      pins = import ../lib/pins.nix;
+    in
     pkgs.buildGoModule {
       pname = "cast-helper";
-      version = "0.2.1";
+      version = pins.cast-helper.version;
 
       src = pkgs.fetchFromGitHub {
-        owner = "Conava";
-        repo = "dux-cast";
-        rev = "cfcf3c899ad520b205081b01ebd8c268aba3fc1d";
-        hash = "sha256-kzW6+kjkoSUq1tMTnmg8iHSZpd1kxJYYA0+FjROh0EA=";
+        inherit (pins.cast-helper)
+          owner
+          repo
+          rev
+          hash
+          ;
       };
 
       vendorHash = "sha256-JdnJBwV2DHo/1EZ5v6bxC1JK/5PUIZeRmjroMnZrQoQ=";

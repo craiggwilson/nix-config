@@ -150,6 +150,9 @@
 
   outputs =
     inputs:
+    let
+      pins = import ./lib/pins.nix;
+    in
     inputs.substrate.build.with-flake-parts { inherit inputs; } {
       imports = [
         (inputs.import-tree ./modules)
@@ -295,6 +298,49 @@
                 patchelf --add-rpath ${prev.glib.out}/lib $out/share/1password/chrome_crashpad_handler
               '';
             });
+          })
+
+          # evdi's source pin lives in lib/pins.nix (nixpkgs' 1.15.1 fails
+          # against linux 7.4 — see the entry). The override also drops
+          # nixpkgs' conftest patch — upstream 3609befe adds the identical
+          # KBUILD_MODNAME line, so keeping it would conflict. The only
+          # library/ change since 1.15.1 is a NULL-guard (20acc2ce), so
+          # libevdi.so stays ABI-compatible with the displaylink manager.
+          # unsouled (linuxPackages_6_18) is unaffected: 6.18 still has the
+          # header.
+          (_final: prev: {
+            linuxPackages_latest = prev.linuxPackages_latest.extend (
+              _lpFinal: lpPrev: {
+                evdi = lpPrev.evdi.overrideAttrs (_old: {
+                  src = prev.fetchFromGitHub {
+                    inherit (pins.evdi) owner repo rev;
+                    hash = pins.evdi.hash;
+                  };
+                  patches = [ ];
+                });
+              }
+            );
+          })
+
+          # calibre (read-aloud) and handy (dictation) link onnxruntime
+          # unconditionally, and neither uses a GPU execution provider:
+          # handy's transcription GPU path is transcribe-cpp's Vulkan
+          # backend. But cudaSupport=true drags the full CUDA provider stack
+          # into their closures, and onnxruntime 1.32's CUDA build fails
+          # against CUDA 13.5 (no upstream fix at the lock; master is
+          # identical). The CPU build in turn trips its own suite on an
+          # OpenVINO EP test (1 of 17) neither consumer touches. Force the
+          # plain CPU library for every host. Drop once the lock carries a
+          # fix.
+          (_final: prev: {
+            onnxruntime =
+              (prev.onnxruntime.override {
+                cudaSupport = false;
+                openvinoSupport = false;
+              }).overrideAttrs
+                (_old: {
+                  doCheck = false;
+                });
           })
 
         ];

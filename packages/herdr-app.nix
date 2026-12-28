@@ -8,6 +8,7 @@
     pkgs.rustPlatform.buildRustPackage (
       finalAttrs:
       let
+        pins = import ../lib/pins.nix;
         # ghostty upstream vendors a zon2nix translation of its build.zig.zon
         # deps; it fetches every zig package with pinned hashes, matching the
         # layout zig's --system mode reads.
@@ -17,20 +18,22 @@
       in
       {
         pname = "herdr-app";
-        version = "0.1.20";
+        version = pins.herdr-app.version;
 
         # ghostty-sys compiles libghostty-vt from the vendored Ghostty
         # submodule with Zig 0.16 (crates/ghostty-sys/build.rs), so submodules
         # must ship.
         src = pkgs.fetchFromGitHub {
-          owner = "herdrdev";
-          repo = "herdr-app";
-          tag = "v${finalAttrs.version}";
+          inherit (pins.herdr-app)
+            owner
+            repo
+            tag
+            hash
+            ;
           fetchSubmodules = true;
-          hash = "sha256-8W9n2DqsIWNDKSKEl9UyW1g81nLw/O4UgGqODqffLk0=";
         };
 
-        cargoHash = "sha256-ppyJ74xOUZKgyooWfIycTFKfdXcWMFebrvklCYjLw3I=";
+        cargoHash = "sha256-o+FGd+1LlDLYLSI7ijxaXsqexUElvsDk0S8OSzGzXyo=";
 
         # gpui (Zed's UI framework) system-library set, following the nixpkgs
         # zed recipe.

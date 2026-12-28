@@ -1,19 +1,25 @@
 { pkgs, ... }:
+let
+  pins = import ../../../../lib/pins.nix;
+  pin = pins.obsidian-plugins.terminal;
+  release =
+    file: "https://github.com/${pin.owner}/${pin.repo}/releases/download/${pin.version}/${file}";
+in
 pkgs.stdenvNoCC.mkDerivation {
   pname = "obsidian-terminal";
-  version = "3.30.0";
+  inherit (pin) version;
 
   src = pkgs.fetchurl {
-    url = "https://github.com/polyipseity/obsidian-terminal/releases/download/3.30.0/main.js";
-    hash = "sha256-3BFOtIi5WIz7SuWhI5wHEc5xpZU8w2cSI3/E08C5I8A=";
+    url = release "main.js";
+    hash = pin.hashes.main;
   };
   manifest = pkgs.fetchurl {
-    url = "https://github.com/polyipseity/obsidian-terminal/releases/download/3.30.0/manifest.json";
-    hash = "sha256-CwbrdU/L2roaK6S93ECE+KO037DUwuBQwu6W4ao4SMU=";
+    url = release "manifest.json";
+    hash = pin.hashes.manifest;
   };
   css = pkgs.fetchurl {
-    url = "https://github.com/polyipseity/obsidian-terminal/releases/download/3.30.0/styles.css";
-    hash = "sha256-PEZvjn6pF0fikVijZL83Tk6tAtFBh3xk8scV+n1JegY=";
+    url = release "styles.css";
+    hash = pin.hashes.css;
   };
 
   unpackPhase = "true";

@@ -1,19 +1,25 @@
 { pkgs, ... }:
+let
+  pins = import ../../../../lib/pins.nix;
+  pin = pins.obsidian-plugins.folder-notes;
+  release =
+    file: "https://github.com/${pin.owner}/${pin.repo}/releases/download/${pin.version}/${file}";
+in
 pkgs.stdenvNoCC.mkDerivation {
   pname = "obsidian-folder-notes";
-  version = "1.8.28";
+  inherit (pin) version;
 
   src = pkgs.fetchurl {
-    url = "https://github.com/LostPaul/obsidian-folder-notes/releases/download/1.8.28/main.js";
-    hash = "sha256-M2xh+ZrKGcw48/reyWOLvJykgqeMdYKFz+6Nyf8OsyY=";
+    url = release "main.js";
+    hash = pin.hashes.main;
   };
   manifest = pkgs.fetchurl {
-    url = "https://github.com/LostPaul/obsidian-folder-notes/releases/download/1.8.28/manifest.json";
-    hash = "sha256-UBTOqXeLy4n4wHsrtMW+sH3NGdUswIIqx289TJZQTIk=";
+    url = release "manifest.json";
+    hash = pin.hashes.manifest;
   };
   css = pkgs.fetchurl {
-    url = "https://github.com/LostPaul/obsidian-folder-notes/releases/download/1.8.28/styles.css";
-    hash = "sha256-YpDT8fD0nRzRmewnUz0d+sHZpm3udxgD9yn63VBTI2k=";
+    url = release "styles.css";
+    hash = pin.hashes.css;
   };
 
   unpackPhase = "true";

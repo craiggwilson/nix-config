@@ -1,19 +1,25 @@
 { pkgs, ... }:
+let
+  pins = import ../../../../lib/pins.nix;
+  pin = pins.obsidian-plugins.file-ignore;
+  release =
+    file: "https://github.com/${pin.owner}/${pin.repo}/releases/download/${pin.version}/${file}";
+in
 pkgs.stdenvNoCC.mkDerivation {
   pname = "obsidian-file-ignore";
-  version = "1.1.4";
+  inherit (pin) version;
 
   src = pkgs.fetchurl {
-    url = "https://github.com/Feng6611/Obsidian-File-Ignore/releases/download/1.1.4/main.js";
-    hash = "sha256-muw1gqwNc1s89Z+8w1o1Zl0uxR6FZaDT5UFWk/VU9JU=";
+    url = release "main.js";
+    hash = pin.hashes.main;
   };
   manifest = pkgs.fetchurl {
-    url = "https://github.com/Feng6611/Obsidian-File-Ignore/releases/download/1.1.4/manifest.json";
-    hash = "sha256-6xdHD6FNvubPG2ttdmJeOLE9qX5xkB5f6AEpIlDHtwA=";
+    url = release "manifest.json";
+    hash = pin.hashes.manifest;
   };
   css = pkgs.fetchurl {
-    url = "https://github.com/Feng6611/Obsidian-File-Ignore/releases/download/1.1.4/styles.css";
-    hash = "sha256-zPIGGXJuqw9qAU92RSxDqHVB7F2a4KwxCWX3iD4WzIY=";
+    url = release "styles.css";
+    hash = pin.hashes.css;
   };
 
   unpackPhase = "true";

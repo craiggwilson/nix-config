@@ -3,17 +3,16 @@
     { pkgs, ... }:
     let
       inherit (pkgs) python3Packages;
+      pins = import ../lib/pins.nix;
     in
     python3Packages.buildPythonApplication rec {
       pname = "mongo-orchestration";
-      version = "0.11.1";
+      version = pins.mongo-orchestration.version;
       pyproject = true;
 
       src = pkgs.fetchFromGitHub {
-        owner = "10gen";
-        repo = "mongo-orchestration";
-        rev = "0.11.1";
-        sha256 = "sha256-6GxktOUTetJcpCpoWMgiUAH2+AJ5JAQm5hurJFptIXA=";
+        inherit (pins.mongo-orchestration) owner repo rev;
+        sha256 = pins.mongo-orchestration.hash;
       };
 
       build-system = [

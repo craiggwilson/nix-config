@@ -8,6 +8,7 @@
     pkgs.rustPlatform.buildRustPackage (
       finalAttrs:
       let
+        pins = import ../lib/pins.nix;
         # ghostty upstream vendors a zon2nix translation of its build.zig.zon
         # deps; it fetches every zig package with pinned hashes, matching the
         # layout zig's --system mode reads.
@@ -17,17 +18,19 @@
       in
       {
         pname = "herdr-core";
-        version = "0.1.23";
+        version = pins.herdr-core.version;
 
         # ghostty-vt compiles libghostty-vt from the vendored Ghostty submodule
         # with Zig 0.16 (crates/ghostty-vt/build.rs), so submodules must ship
         # and zig_0_16 must be on PATH.
         src = pkgs.fetchFromGitHub {
-          owner = "herdrdev";
-          repo = "herdr-core";
-          tag = "v${finalAttrs.version}";
+          inherit (pins.herdr-core)
+            owner
+            repo
+            tag
+            hash
+            ;
           fetchSubmodules = true;
-          hash = "sha256-WIVxDba9IIr4sjIxJLrMcz2fAwVrvG6BWJgsSL6vJnM=";
         };
 
         cargoHash = "sha256-vZqzquKU41j3NeEGdzJc/EvTSaz/JDXiHFRlQ9nE0Ls=";

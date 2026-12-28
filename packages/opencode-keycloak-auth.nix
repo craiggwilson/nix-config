@@ -1,13 +1,15 @@
 _: {
   substrate.packages.opencode-keycloak-auth =
     { pkgs, ... }:
+    let
+      pins = import ../lib/pins.nix;
+    in
     pkgs.stdenvNoCC.mkDerivation {
       pname = "opencode-keycloak-auth";
-      version = "1.0.0";
+      version = pins.opencode-keycloak-auth.version;
 
       src = pkgs.fetchurl {
-        url = "https://registry.npmjs.org/opencode-keycloak-auth/-/opencode-keycloak-auth-1.0.0.tgz";
-        hash = "sha256-0idWQvWL4fc6Mm1zzfCYB0NP8+NeLfdYxlVssc2QTp0=";
+        inherit (pins.opencode-keycloak-auth) url hash;
       };
 
       installPhase = ''

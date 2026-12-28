@@ -2,7 +2,8 @@
   substrate.publish.packages.narratrix =
     { lib, pkgs, ... }:
     let
-      version = "1.0.1";
+      pins = import ../lib/pins.nix;
+      version = pins.narratrix.version;
       pnpm = pkgs.pnpm_11;
     in
     pkgs.rustPlatform.buildRustPackage (finalAttrs: {
@@ -10,10 +11,12 @@
       inherit version;
 
       src = pkgs.fetchFromGitHub {
-        owner = "vitorfdl";
-        repo = "narratrix";
-        rev = version;
-        hash = "sha256-i0Gh/7B/FxgIzj9BShE9cBPlpAtKS9MDSkQohJbV+kc=";
+        inherit (pins.narratrix)
+          owner
+          repo
+          rev
+          hash
+          ;
       };
 
       cargoRoot = "src-tauri";

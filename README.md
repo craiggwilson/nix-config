@@ -33,7 +33,9 @@ nix-config/
 ├── flake.nix           # Entry point - imports substrate and modules
 ├── flake.lock          # Locked dependencies
 ├── lib/                # Shared utilities
-│   └── colors.nix      # Theme color definitions
+│   ├── colors.nix      # Theme color definitions
+│   ├── pins.nix        # Single source of truth for every non-flake pin
+│   └── types.nix       # Shared option types
 ├── modules/            # NixOS/Home Manager modules
 │   ├── ai/             # AI tools and agents
 │   ├── audio/          # Audio configuration
@@ -85,6 +87,38 @@ nix flake update
 # Update a specific input
 nix flake lock --update-input nixpkgs
 ```
+
+Flake inputs are only half the story — see [Pinned Dependencies](#pinned-dependencies)
+for everything pinned outside the lockfile.
+
+## Pinned Dependencies
+
+Pins live in exactly two places, so an update never means grepping the whole tree:
+
+| What | Where | Updated by |
+|:-----|:------|:-----------|
+| Flake inputs (nixpkgs, home-manager, disko, vicinae, …) | `flake.nix` / `flake.lock` | `nix flake update` |
+| Every other source pin — package sources, VS Code extensions, Obsidian plugins, herdr mods, DMS plugins | `lib/pins.nix` | Edit the entry, then rebuild |
+
+`lib/pins.nix` is a flat, commented registry: each entry is plain data (owner /
+repo / rev or url, the integrity `hash`, and a `version` when the derivation uses
+one). Package and module files `import` it and pull their fetch arguments from
+there, so a dependency's rev and hash are edited in one spot.
+
+Build-input hashes *coupled* to a source — `vendorHash`, `cargoHash`, `pnpmDeps`,
+and fixed-output `outputHash` values — stay next to their builder in
+`packages/*.nix`. They change in the same commit as the source pin they belong to,
+and a wrong value fails the build rather than drifting silently.
+
+To update a pinned dependency: find its entry in `lib/pins.nix`, bump the rev/tag
+and hash (and version), update any coupled build hash in the matching
+`packages/*.nix` file, then `nix build` the package to confirm.
+
+One deliberate exception: AI model weights are content-addressed artifacts, not
+software dependencies. Their HuggingFace `repo`/`name`/`sha256` entries live with
+the service that serves them — `modules/ai/llm/wintersteel.nix` in this repo and
+the image models in `../nix-private` — because they are host configuration that
+changes when you change which models a host serves, not when you bump a tool.
 
 ## Hosts
 

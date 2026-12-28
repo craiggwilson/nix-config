@@ -2,18 +2,20 @@
   substrate.packages.ninfer =
     { lib, pkgs, ... }:
     let
+      pins = import ../lib/pins.nix;
       cuda = pkgs.cudaPackages.cudatoolkit;
-      rev = "06013e643f84b02ed73b3b01a21ff26dfb3aa224";
     in
     pkgs.stdenv.mkDerivation {
       pname = "ninfer";
-      version = "unstable-2026-12-16";
+      version = pins.ninfer.version;
 
       src = pkgs.fetchFromGitHub {
-        owner = "Neroued";
-        repo = "ninfer";
-        inherit rev;
-        hash = "sha256-TEIJzySdPwcaR8Fd0jvQD8DpAtOssAWeIyh2o2JajsM=";
+        inherit (pins.ninfer)
+          owner
+          repo
+          rev
+          hash
+          ;
       };
 
       __structuredAttrs = true;

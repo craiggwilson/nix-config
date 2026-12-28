@@ -5,6 +5,7 @@
   pkgs,
 }:
 let
+  pins = import ../../../lib/pins.nix;
   flake = config.hdwlinux.flake;
   themeColors = config.hdwlinux.theme.colors;
   jsonFormat = pkgs.formats.json { };
@@ -28,9 +29,9 @@ let
       '';
 
   # ---------------------------------------------------------------------------
-  # Extension pinning: every extension is pinned to an exact VSIX artifact
-  # (version + hash) here rather than referenced from nixpkgs, so upgrades are
-  # deliberate edits to this file.
+  # Extension pinning: every extension's version + hash lives in lib/pins.nix
+  # (pins.vscodium-extensions), so upgrades are deliberate edits to that one
+  # file rather than scattered through the layers below.
   # ---------------------------------------------------------------------------
 
   # From Open VSX, the registry VSCodium installs from. Publisher case must
@@ -83,13 +84,7 @@ let
   baseLayer = {
     extensions = [
       themeExtension
-      (mkPinnedExtension {
-        publisher = "visualjj";
-        name = "visualjj";
-        version = "0.36.3";
-        hash = "sha256-ANvVWsFs2lyIc07qKS9HzBBeFBAv3JlHiD7mskjpM/M=";
-        arch = "linux-x64";
-      })
+      (mkPinnedExtension pins.vscodium-extensions.visualjj)
       spekExtension
     ];
     settings = {
@@ -111,26 +106,11 @@ let
     };
   };
 
-  kdlExtension = mkOpenVsixExtension {
-    publisher = "v1hz";
-    name = "kdl";
-    version = "2.1.3";
-    hash = "sha256-i5J4hXU3cOnFiPS+LZ0fIwwQo7hV0dueF0cPXUv25z0=";
-  };
+  kdlExtension = mkOpenVsixExtension pins.vscodium-extensions.kdl;
 
-  tlaplusExtension = mkOpenVsixExtension {
-    publisher = "tlaplus";
-    name = "vscode-ide";
-    version = "2026.12.60544";
-    hash = "sha256-bN1dA5GU6bXKO/TZllKycb3bwV0/reArpTZBMlCbJjA=";
-  };
+  tlaplusExtension = mkOpenVsixExtension pins.vscodium-extensions.tlaplus;
 
-  spekExtension = mkOpenVsixExtension {
-    publisher = "kewang";
-    name = "spek-vscode";
-    version = "1.21.0";
-    hash = "sha256-gDx8c5SH5jQ1WNcUqRFv7NMKZjwA3/tdA+srb1skGVM=";
-  };
+  spekExtension = mkOpenVsixExtension pins.vscodium-extensions.spek-vscode;
 
   specLayer = {
     extensions = [
@@ -145,12 +125,7 @@ let
 
   nixLayer = {
     extensions = [
-      (mkPinnedExtension {
-        publisher = "jnoortheen";
-        name = "nix-ide";
-        version = "0.5.13";
-        hash = "sha256-0pMMnYFX+Ghs42Tvfcv9QqwhrEhCjIa7+6xJ51Fa0Dk=";
-      })
+      (mkPinnedExtension pins.vscodium-extensions.nix-ide)
       kdlExtension
     ];
     settings = {
@@ -188,18 +163,8 @@ let
 
   rustLayer = {
     extensions = [
-      (mkPinnedExtension {
-        publisher = "rust-lang";
-        name = "rust-analyzer";
-        version = "0.3.2803";
-        hash = "sha256-pzflh53PpXbNNNOlgzSuhOfnE1HBO0tEKZrhe8swDBw=";
-      })
-      (mkPinnedExtension {
-        publisher = "tamasfe";
-        name = "even-better-toml";
-        version = "0.21.2";
-        hash = "sha256-IbjWavQoXu4x4hpEkvkhqzbf/NhZpn8RFdKTAnRlCAg=";
-      })
+      (mkPinnedExtension pins.vscodium-extensions.rust-analyzer)
+      (mkPinnedExtension pins.vscodium-extensions.even-better-toml)
     ];
     settings = {
       "[rust]" = {
@@ -221,12 +186,7 @@ let
 
   goLayer = {
     extensions = [
-      (mkPinnedExtension {
-        publisher = "golang";
-        name = "go";
-        version = "0.58.0";
-        hash = "sha256-vGONEYBB/pHCtDfHvEeK2snhuVJUkKs5dw9L8Q9Yp40=";
-      })
+      (mkPinnedExtension pins.vscodium-extensions.go)
     ];
     settings = {
       # GUI-launched codium doesn't inherit a dev-shell PATH; pin every tool
@@ -245,44 +205,22 @@ let
 
   pythonLayer = {
     extensions = [
-      (mkPinnedExtension {
-        publisher = "ms-python";
-        name = "python";
-        version = "2026.10.0";
-        hash = "sha256-moTecxtiLuRA4L2XmWX2p1d6+ki+psPUJX2IZe/HR4A=";
-        arch = "linux-x64";
-      })
-      (mkPinnedExtension {
-        publisher = "charliermarsh";
-        name = "ruff";
-        version = "2026.98.0";
-        hash = "sha256-hSal8N1kuh1/a7huM7iecF/fe8oyMVCaRaf2DMBM3W0=";
-        arch = "linux-x64";
-      })
+      (mkPinnedExtension pins.vscodium-extensions.python)
+      (mkPinnedExtension pins.vscodium-extensions.ruff)
     ];
     settings = { };
   };
 
   javaLayer = {
     extensions = [
-      (mkPinnedExtension {
-        publisher = "redhat";
-        name = "java";
-        version = "1.58.0";
-        hash = "sha256-0BGO8WfVmDQ4CLzPPqVOJI0qGrKX3ALgCybn6+ydDMQ=";
-      })
+      (mkPinnedExtension pins.vscodium-extensions.java)
     ];
     settings = { };
   };
 
   bazelLayer = {
     extensions = [
-      (mkPinnedExtension {
-        publisher = "bazelbuild";
-        name = "vscode-bazel";
-        version = "0.15.1";
-        hash = "sha256-mV79c8jq8xU+Yesv7VH1xJQevORvLyYDYPPhTc6tmlI=";
-      })
+      (mkPinnedExtension pins.vscodium-extensions.vscode-bazel)
     ];
     settings = {
       "protoc"."options" = [ "--proto_path=\${workspaceRoot}/proto" ];
@@ -292,12 +230,7 @@ let
 
   terraformLayer = {
     extensions = [
-      (mkPinnedExtension {
-        publisher = "hashicorp";
-        name = "terraform";
-        version = "2.40.0";
-        hash = "sha256-PXcKAo8YgF3f5If0uNNMEm6nmFQ+7w0IKx6qBmyZA8w=";
-      })
+      (mkPinnedExtension pins.vscodium-extensions.terraform)
     ];
     settings = { };
   };

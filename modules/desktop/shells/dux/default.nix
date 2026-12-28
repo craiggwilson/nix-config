@@ -19,6 +19,7 @@
       }:
       let
         colors = config.hdwlinux.theme.colors.hexWithHashtag;
+        pins = import ../../../../lib/pins.nix;
         hasCloudflareWarp = hasTag "service:cloudflare-warp";
         idle = config.hdwlinux.desktop.idle;
         dmsPackage = inputs.dux-shell.lib.mkDmsShell pkgs;
@@ -61,43 +62,55 @@
               cp -r ${source}/${path}/. "$out/"
             '';
         castSrc = mkPlugin {
-          owner = "Conava";
-          repo = "dux-plugins";
+          inherit (pins.dux-plugin-cast)
+            owner
+            repo
+            rev
+            hash
+            ;
           path = "Cast";
-          rev = "03540fae531fe5796455aa41b6c196a0a448eb87";
-          hash = "sha256-TDqUVpnyil/K1ivdHsgt2nl2EAF+7iY71LbTB2yuvX0=";
         };
         dankKDEConnectSrc = mkPlugin {
-          owner = "duxlabs-dev";
-          repo = "dux-plugins";
+          inherit (pins.dux-plugin-dank-kde-connect)
+            owner
+            repo
+            rev
+            hash
+            ;
           path = "DankKDEConnect";
-          rev = "f1a7714d97cca1da09d08ab488499a8d8a23794c";
-          hash = "sha256-xdrjkkaByuyUFypgMLKdKs+9y0RdzqI1JTeUnx1lqp4=";
         };
         dankscaleSrc = mkPlugin {
-          owner = "dwright134";
-          repo = "dms-dankscale";
-          rev = "d3f09cd4088809a9f28b016742befea2c1e1a8cc";
-          hash = "sha256-2Jete3XOw0a8w2h+KE6cK4zTZPkNSeSHeOJ2MFJIi3o=";
+          inherit (pins.dms-dankscale)
+            owner
+            repo
+            rev
+            hash
+            ;
         };
         homeAssistantMonitorSrc = mkPlugin {
-          owner = "xxyangyoulin";
-          repo = "dms-plugin-hass";
-          rev = "0bd2f4cd96654d47686daa56d7edb71724b34164";
-          hash = "sha256-sWxr/oM1XvvmUVzHLwhy7d4q+qXBKdvZ1Ccbs3gWgcA=";
+          inherit (pins.dms-plugin-hass)
+            owner
+            repo
+            rev
+            hash
+            ;
         };
         quickCaptureSrc = mkPlugin {
-          owner = "hthienloc";
-          repo = "dms-plugins";
+          inherit (pins.dms-plugin-quick-capture)
+            owner
+            repo
+            rev
+            hash
+            ;
           path = "quickCapture";
-          rev = "3575e11e9ba494548b901c11b999a1f3f5718996";
-          hash = "sha256-InkZFdVnNB8Jg5KXPnml9PJmlMYUPBnB4FrnkKMkMWk=";
         };
         warpToggleSrc = mkPlugin {
-          owner = "ahmed-mekky";
-          repo = "dms-warp-toggle";
-          rev = "ba966c2e05999e8044019119c56169929db5f6ff";
-          hash = "sha256-iUxNAG+jaBmMUILCyaqc4gOZ5iW9f4KGNdYaqvLHP8E=";
+          inherit (pins.dms-warp-toggle)
+            owner
+            repo
+            rev
+            hash
+            ;
         };
         dms = wrap.package {
           package = dmsPrivacyPatched;

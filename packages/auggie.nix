@@ -2,15 +2,15 @@
   substrate.packages.auggie =
     { lib, pkgs, ... }:
     let
+      pins = import ../lib/pins.nix;
       name = "auggie";
-      version = "1.2.3";
     in
     pkgs.stdenv.mkDerivation {
-      inherit name version;
+      inherit name;
+      version = pins.auggie.version;
 
       src = pkgs.fetchurl {
-        url = "https://registry.npmjs.org/@augmentcode/${name}/-/${name}-${version}.tgz";
-        hash = "sha256-culaVs0YfpQ+vJgYxtPzdKo+VwVQLVrvqsy11gnh7+c=";
+        inherit (pins.auggie) url hash;
       };
 
       sourceRoot = "package";

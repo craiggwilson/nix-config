@@ -2,11 +2,9 @@
   substrate.packages.ge-proton-lor =
     { pkgs, ... }:
     let
+      pins = import ../lib/pins.nix;
       tarball = pkgs.fetchurl {
-        url = "https://github.com/Maksim-Nikolaev/legends-of-runeterra-linux/releases/download/GE-Proton9-27-LoR2/GE-Proton9-27-LoR2.tar.gz";
-        # Community runner that fixes Legends of Runeterra under Riot Client v142+;
-        # stock Proton breaks after the Oct 2026 client update.
-        hash = "sha256-QKcp+QIgQ9FJaiAuCTR+KT034XbfSADKNkKXkq/8Z8Y=";
+        inherit (pins.ge-proton-lor) url hash;
       };
     in
     # Use runCommand, not mkDerivation: the standard fixup phases would

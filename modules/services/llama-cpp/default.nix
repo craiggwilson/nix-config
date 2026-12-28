@@ -13,6 +13,7 @@
       }:
       let
         cfg = config.hdwlinux.services.llama-cpp;
+        pins = import ../../../lib/pins.nix;
 
         # Built from pinned upstream source rather than a prebuilt third-party
         # binary. Tag b13559 (Dec 20 2026) carries everything wintersteel serves
@@ -26,13 +27,15 @@
         cuda = pkgs.cudaPackages.cudatoolkit;
         package = pkgs.stdenv.mkDerivation {
           pname = "llama-cpp";
-          version = "b13559";
+          version = pins.llama-cpp.version;
 
           src = pkgs.fetchFromGitHub {
-            owner = "ggml-org";
-            repo = "llama.cpp";
-            rev = "b13559";
-            hash = "sha256-iHnpjZ/IHmxClxeHTKOhWSZ2w+AC7hIegoDDlul0QB0=";
+            inherit (pins.llama-cpp)
+              owner
+              repo
+              rev
+              hash
+              ;
           };
 
           strictDeps = true;

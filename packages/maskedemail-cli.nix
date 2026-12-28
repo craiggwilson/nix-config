@@ -1,15 +1,20 @@
 {
   substrate.packages.maskedemail-cli =
     { lib, pkgs, ... }:
+    let
+      pins = import ../lib/pins.nix;
+    in
     pkgs.buildGoModule rec {
       pname = "maskedemail-cli";
-      version = "1.0.1";
+      version = pins.maskedemail-cli.version;
 
       src = pkgs.fetchFromGitHub {
-        owner = "dvcrn";
-        repo = "maskedemail-cli";
-        rev = version;
-        hash = "sha256-xitG2Utnn6DH48yqISQ2B3i8JqCgNKCL5VXDX4WH8/A=";
+        inherit (pins.maskedemail-cli)
+          owner
+          repo
+          rev
+          hash
+          ;
       };
 
       vendorHash = "sha256-q6DbxF9C0gq9wTDyrZxuED3o4KG1nR9McEavRhEtwYs=";
