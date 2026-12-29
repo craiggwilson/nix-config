@@ -998,14 +998,14 @@
         ]
       },
       "locked": {
-        "lastModified": 1795977996,
-        "narHash": "sha256-pNxwS2rlG+P3513tUl2XojZBLzbMfaO3gr/EkgYZgfA=",
+        "lastModified": 1797928588,
+        "narHash": "sha256-pkiPyOek0zTL6rzXarDC2mvJOozJckXx/H6IpHxELoc=",
         "type": "tarball",
-        "url": "https://codeload.github.com/anomalyco/opencode/tar.gz/4e517ca4987fd57daffef1b47dd16c31c165b114"
+        "url": "https://codeload.github.com/anomalyco/opencode/tar.gz/e78283a2217c8c7501c5b45a4687ab1781f8e8c2"
       },
       "original": {
         "type": "tarball",
-        "url": "https://codeload.github.com/anomalyco/opencode/tar.gz/4e517ca4987fd57daffef1b47dd16c31c165b114"
+        "url": "https://codeload.github.com/anomalyco/opencode/tar.gz/e78283a2217c8c7501c5b45a4687ab1781f8e8c2"
       }
     },
     "openspec": {

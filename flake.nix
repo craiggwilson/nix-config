@@ -93,8 +93,8 @@
     };
 
     opencode = {
-      # OMO-slim master requires OpenCode v2.4.3 or newer.
-      url = "tarball+https://codeload.github.com/anomalyco/opencode/tar.gz/4e517ca4987fd57daffef1b47dd16c31c165b114";
+      # oh-my-opencode-slim 3.0.11 requires OpenCode v2.6.0 or newer.
+      url = "tarball+https://codeload.github.com/anomalyco/opencode/tar.gz/e78283a2217c8c7501c5b45a4687ab1781f8e8c2";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -221,17 +221,19 @@
           # the opencode flake instead of nixpkgs' 1.x
           inputs.opencode.overlays.default
 
-          # v2.4.3 ships a stale x86_64-linux node_modules hash upstream; use the
-          # hash from the reproducible fixed-output build. aarch64 hashes match upstream.
+          # v2.6.7 node_modules hashes: x86_64-linux recomputed from the
+          # reproducible fixed-output build because upstream's is stale (as it
+          # was for v2.4.3); aarch64 taken from upstream nix/hashes.json,
+          # unverified on this machine.
           (
             final: _prev:
             let
               node_modules = final.callPackage "${inputs.opencode}/nix/node_modules.nix" {
-                rev = "4e517ca4987fd57daffef1b47dd16c31c165b114";
+                rev = "e78283a2217c8c7501c5b45a4687ab1781f8e8c2";
                 hash = builtins.getAttr final.stdenv.hostPlatform.system {
-                  "x86_64-linux" = "sha256-IQmeXlaBODwO8oIGeQuQYiSRRKqVwo2P8UpRsYfFhAg=";
-                  "aarch64-linux" = "sha256-lDEEZsLHGVvMgI7dsQqURo+Fo/dUyMisoOy2bb9qUGA=";
-                  "aarch64-darwin" = "sha256-ktDDSk98gLUiafmmuWhsIO/1zqi06QeMzp1QvPoaWFE=";
+                  "x86_64-linux" = "sha256-sEpEq1jjM71fbwWG5+zAj7if8V97k7hrPAZiTOAGBcA=";
+                  "aarch64-linux" = "sha256-zZYSMR7HTl/EX+EDJX6lBzfBk0lmpsb5n1gPk0JSpMA=";
+                  "aarch64-darwin" = "sha256-Vs4JefUyf0dAT846uo4h6xA59GecTnvgmDHGGRtVk3k=";
                 };
               };
             in
