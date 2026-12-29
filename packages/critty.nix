@@ -22,7 +22,7 @@
           ;
       };
       patches = [ ./critty-no-review-timeout.patch ];
-      vendorHash = "sha256-FB+10LPAt1nfDHPkmFyL0FjUvYarXKJJeB2GeNeSuZ0=";
+      vendorHash = "sha256-/AHf5yoCQRkUAB0A9NSy1WNmQXZ38nmlMW2RPMo8A18=";
       subPackages = [ "cmd/critty" ];
       ldflags = [ "-X github.com/crittylabs/critty/internal/cli.version=${version}" ];
 

@@ -58,9 +58,9 @@
   critty = {
     owner = "crittylabs";
     repo = "critty";
-    rev = "v4.3.0";
-    hash = "sha256-DpRSqKTO9oDXQLSJ6eHo3ykmSbGVLMQJaez+suYYZCM=";
-    version = "4.3.0";
+    rev = "v4.4.0";
+    hash = "sha256-SQlgHyKUf++njsXKdzLHRlPxR5i2+i6m2KadL9S/hBA=";
+    version = "4.4.0";
   };
 
   doubletake = {
@@ -74,9 +74,9 @@
   # Fermion Research runtime: per-interpreter platform wheels, and this flake's
   # Python is 3.14, so packages/fermion.nix fetches the cp314 manylinux wheel.
   fermion-research = {
-    url = "https://files.pythonhosted.org/packages/a8/cb/162ec678155d34e6cb06664de06f16808d54c7666c0284e230412dfa5d33/fermion_research-0.3.41-cp314-cp314-manylinux_2_28_x86_64.whl";
-    hash = "sha256-R5hMnNUc4OaTNcy6EJLB28W1m00cy3Hcd6MQkIt9tUk=";
-    version = "0.3.41";
+    url = "https://files.pythonhosted.org/packages/2f/7d/2394a5c1f53d91378826c5bbc27cfc85628a57216d5443d429dd25cc0be9/fermion_research-0.3.45-cp314-cp314-manylinux_2_28_x86_64.whl";
+    hash = "sha256-mmzCbkNyAWgA7iKt2/hvWV7zQs0nbuJiS4wLW79di88=";
+    version = "0.3.45";
   };
 
   # Community runner that fixes Legends of Runeterra under Riot Client v142+;
@@ -123,9 +123,9 @@
   mcp-atlassian = {
     owner = "sooperset";
     repo = "mcp-atlassian";
-    rev = "v0.25.0";
-    hash = "sha256-XVMyo2UlvuV1aK1sr/JX/u1Yy+3Vsbbyeb8e3tzqvwY=";
-    version = "0.25.0";
+    rev = "v0.25.2";
+    hash = "sha256-fhLcIQlX762h15gEUJPVtEeFRiLaqu15vIlHx7YoWNM=";
+    version = "0.25.2";
   };
 
   markdown-to-confluence = {
@@ -298,11 +298,11 @@
     excalidraw = {
       owner = "zsviczian";
       repo = "obsidian-excalidraw-plugin";
-      version = "2.30.1";
+      version = "2.30.2";
       hashes = {
-        main = "sha256-vw2krPHzmgfA7cW7yAn5QQJzBN9VFZpI3cLE3V32FE4=";
-        manifest = "sha256-5kXuDo22mGIah/J8e1L35bSXUe4UQG6z3TB6lhB00M4=";
-        css = "sha256-pMZ1zOS2rDscMkX3n9+bUpIeB07+qzK9HyLqoHhTlpY=";
+        main = "sha256-Wfih77mbyWelyWWWmOwaKacxMytXgVhIMDjqwf1yAYw=";
+        manifest = "sha256-hIfaQCJ4O0lLu3lx/3vJcOEpuK0NYPme9jyPPpSCehw=";
+        css = "sha256-ewr5T7a5nQTW7LrpTOwBY3AjMlThC/F3T488LGlty5A=";
       };
     };
 
@@ -320,22 +320,22 @@
     folder-notes = {
       owner = "LostPaul";
       repo = "obsidian-folder-notes";
-      version = "1.8.29";
+      version = "1.8.31";
       hashes = {
-        main = "sha256-VacqZP/PrVq5uX3XPz38DTs7aVa0/YCiofltxLRP5sM=";
-        manifest = "sha256-5gdJyzXuqBn6TCCVVZMLfjcsV+4vGHgu1H2zaWgpeHo=";
-        css = "sha256-6Pu+yziyUSd03ZQsJSanAnVDljVef2/HYu49w3pDo28=";
+        main = "sha256-wrs8mFjXXidtujGGBoMDECBbckp7HEgXoeSW64pDiWg=";
+        manifest = "sha256-YlErMhGxaQKXwqWwCRLQh/2i/9Se6c+djVeg9+L/86k=";
+        css = "sha256-bXhm0ZLEgw636OODgw7X1rG/+0YyI7NLjnH7uiwbWRo=";
       };
     };
 
     terminal = {
       owner = "polyipseity";
       repo = "obsidian-terminal";
-      version = "3.30.1";
+      version = "3.31.0";
       hashes = {
-        main = "sha256-1Ta1iwIWqtB9lHJ1FLCa+hhqO1WMa20jennZBitwkrc=";
-        manifest = "sha256-nACMP0WBSzuhMRC9Rp+VEqi6ZD1ywswr1LKqi4a8GD4=";
-        css = "sha256-PEZvjn6pF0fikVijZL83Tk6tAtFBh3xk8scV+n1JegY=";
+        main = "sha256-WuRo4+W9QcIEOebbujSkJ/NmZtcog9aHq+rMVqtA9O4=";
+        manifest = "sha256-zX4drLhvE4Lx0nn5aPN7DD5190rFFPH9Sf65iPfoTnQ=";
+        css = "sha256-7HuazkSEFXXNUWwSlEUg8OO6tc4NSo70+EGm0BDzJ20=";
       };
     };
   };
@@ -383,8 +383,8 @@
     rust-analyzer = {
       publisher = "rust-lang";
       name = "rust-analyzer";
-      version = "0.4.3168";
-      hash = "sha256-8r98feGUSNE+A6jXktqfMvOO0NR3WKdoHxIVI2ACqgw=";
+      version = "0.4.3171";
+      hash = "sha256-ZLwI0xPho/VS35iFRkq/S/1jV6Whn6Jh0LpF7UuA8hA=";
     };
 
     even-better-toml = {
