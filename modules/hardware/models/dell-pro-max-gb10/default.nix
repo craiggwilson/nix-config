@@ -24,14 +24,8 @@
           gpuClockCap = 2300;
         };
 
-        # The pinned NVIDIA kernel predates this upstream fix; current glibc
-        # ARM64 headers need these types when the kernel builds resolve_btfids.
-        boot.kernelPatches = [
-          {
-            name = "tools-add-128-bit-integer-types-for-aarch64";
-            patch = ./tools-128bit-types.patch;
-          }
-        ];
+        # The __u128 tools patch needed for aarch64 kernel builds is carried
+        # by the dgx-spark module itself (fetchpatch of torvalds/linux@10a47fb6).
       };
   };
 }

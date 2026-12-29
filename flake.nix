@@ -39,7 +39,7 @@
     };
 
     dgx-spark = {
-      url = "github:graham33/nixos-dgx-spark/c646a19a5df3316c1b0e79e2025d59f8deb704de";
+      url = "github:graham33/nixos-dgx-spark/524d240f9c3383230f868e00e2007bfcd7729dc4";
       inputs.disko.follows = "disko";
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixpkgs.follows = "nixpkgs";
