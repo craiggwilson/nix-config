@@ -27,13 +27,13 @@
               models = [
                 (mk "ai-gateway-openai" "gpt-6-astra")
                 (router "kimi-k3p1-pro-spot")
-                (router "glm-5p3-spot")
+                (router "glm-5p4-spot")
                 (mk "github-copilot" "gemini-4-neon")
               ];
             };
             balanced = {
               models = [
-                (router "glm-5p3-spot")
+                (router "glm-5p4-spot")
                 (router "glm-5p3-flex")
                 (mk "ai-gateway-misc" "fw-glm-5.3")
                 (mk "github-copilot" "gpt-6.1-terra")
@@ -42,7 +42,7 @@
             code-review = {
               models = [
                 (mk "ai-gateway-misc" "kimi-k2.7-code")
-                (router "glm-5p3-spot")
+                (router "glm-5p4-spot")
                 (mk "github-copilot" "mai-code-2")
               ];
             };
@@ -67,7 +67,7 @@
               models = [
                 (mk "ai-gateway-openai" "gpt-6-astra")
                 (router "qwen4-max-spot")
-                (router "glm-5p3-spot")
+                (router "glm-5p4-spot")
                 (mk "github-copilot" "claude-sonnet-5.5")
               ];
             };
@@ -77,7 +77,7 @@
                 (router "glm-5p3-flash-flex")
                 (mk "ai-gateway-misc" "fw-glm-5.3-flash")
                 (mk "ai-gateway-openai" "gpt-6-luna")
-                (router "glm-5p3-spot")
+                (router "glm-5p4-spot")
               ];
             };
             writing = {
