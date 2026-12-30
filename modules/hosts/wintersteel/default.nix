@@ -48,6 +48,12 @@ in
         # The inference servers are intentionally reachable from both the Ethernet LAN and tailnet.
         hdwlinux.services.llama-cpp.host = "0.0.0.0";
         hdwlinux.services.ninfer.host = "0.0.0.0";
+        # One on-demand router (llama-swap, default port 9291) fronts the
+        # ninfer/basalt/llama-cpp engines; it switches the standalone
+        # per-engine services above off, and must stay LAN-reachable for the
+        # Synology gateway.
+        hdwlinux.ai.llm.router = "llama-swap";
+        hdwlinux.services.llama-swap.host = "0.0.0.0";
         services.openssh.settings.PermitRootLogin = "no";
         system.stateVersion = "26.05";
       };
