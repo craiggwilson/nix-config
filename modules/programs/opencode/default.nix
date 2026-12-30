@@ -112,6 +112,11 @@
               };
             settings.baseURL = provider.baseURL;
           }
+          // lib.optionalAttrs ((provider.settings.opencode or {}) ? models) {
+            # Providers without runtime discovery (e.g. a local fermion server)
+            # enumerate their models here instead.
+            models = provider.settings.opencode.models;
+          }
           // lib.optionalAttrs (provider.auth != null) {
             env = [ provider.auth.secret ];
             headers.${provider.auth.header} = "${provider.auth.prefix}{env:${provider.auth.secret}}";

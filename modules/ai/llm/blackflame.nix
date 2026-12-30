@@ -18,10 +18,17 @@
             "reasoning"
           ];
           settings.fermion = {
-            # The RTX 4070 Laptop's 8 GB VRAM holds a 32K context with the 4-bit
-            # Fermion-KV cache; "auto" picks BF16 or 4-bit by free GPU memory.
-            ctx = "32k";
+            # 65K verified empirically on this 8 GB card (2026-12-28): a 60K-token
+            # prompt peaks at 7.26/8.19 GiB with the 4-bit Fermion-KV cache ("auto"
+            # picks it here). Above 32K tokens of live context the draft head steps
+            # aside and decode falls from ~113 to ~75 tok/s.
+            ctx = "65k";
             kv = "auto";
+            # fermion's default 4096 ceiling silently clamps client max_tokens;
+            # OpenCode sends the model's output limit per step, and reasoning
+            # tokens count toward the cap, so deep thinking would starve the
+            # answer. 16384 matches the model's designed reply budget.
+            "max-new-ceiling" = 16384;
           };
           # sha256s are the ones fermion's own runtime pins in profiles.py and
           # the model card publishes. The draft head is the 131 MB speculative
