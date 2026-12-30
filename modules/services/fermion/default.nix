@@ -1,6 +1,6 @@
 {
   config.substrate.modules.services.fermion = {
-    tags = [ "service:ai:fermion" ];
+    tags = [ "service:ai:llm" ];
 
     nixos =
       {
@@ -19,17 +19,17 @@
 
         fermionModelNames = builtins.attrNames fermionModels;
 
-        # `fermion serve` keeps one resident model, so a missing or duplicated
-        # fermion declaration is an evaluation error, not a silent no-op.
+        # `fermion serve` keeps one resident model, so zero models means no
+        # service and more than one is an evaluation error, not a silent no-op.
         servedAttr =
           if fermionModelNames == [ ] then
-            throw "hdwlinux.services.fermion: no model with the fermion backend is configured"
+            null
           else if builtins.length fermionModelNames > 1 then
             throw "hdwlinux.services.fermion: fermion serve loads one resident model, but ${builtins.toString fermionModelNames} are configured"
           else
             lib.head fermionModelNames;
 
-        servedModel = config.hdwlinux.ai.llm.models.${servedAttr};
+        servedModel = if servedAttr == null then null else config.hdwlinux.ai.llm.models.${servedAttr};
 
         # Stage the model's files (weights, draft head) read-only in the store
         # and point the runtime at them via FERMION_MODEL_DIR; with
@@ -44,13 +44,12 @@
         renderFlag =
           name: value:
           if builtins.isBool value then
-            lib.optionalString value "--${name}"
+            (if value then "--${name}" else "")
           else
             "--${name} ${toString value}";
 
-        settingFlags = lib.concatStringsSep " " (
-          lib.mapAttrsToList renderFlag (servedModel.settings.fermion or { })
-        );
+        fermionSettings = if servedModel == null then { } else servedModel.settings.fermion or { };
+        settingFlags = lib.concatStringsSep " " (lib.mapAttrsToList renderFlag fermionSettings);
       in
       {
         options.hdwlinux.services.fermion = {
@@ -67,14 +66,14 @@
           };
         };
 
-        config = {
+        config = lib.mkIf (servedModel != null) {
           # The service runs as its own system user rather than a login account:
           # the inference server needs no home beyond its cache directory, and
           # GPU access is the standard video-group grant (the ninfer pattern).
           users.users.fermion = {
             isSystemUser = true;
             group = "fermion";
-            description = "Fermion Neutrino-2 inference server";
+            description = "Fermion inference server";
             home = "/var/lib/fermion";
             createHome = true;
             extraGroups = [ "video" ];
@@ -85,7 +84,7 @@
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
           systemd.services.fermion = {
-            description = "Fermion Neutrino-2 inference server";
+            description = "Fermion inference server";
             documentation = [ "https://www.fermionresearch.com/docs/serve/" ];
             after = [ "network.target" ];
             wantedBy = [ "multi-user.target" ];

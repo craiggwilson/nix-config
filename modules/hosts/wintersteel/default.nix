@@ -25,7 +25,6 @@ in
       "location:raeford"
       "role:server"
       "service:ai:llm"
-      "service:ai:llm:models"
     ];
   };
 

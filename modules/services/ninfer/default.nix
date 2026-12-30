@@ -1,9 +1,6 @@
 {
   config.substrate.modules.services.ninfer = {
-    tags = [
-      "host:wintersteel"
-      "service:ai:llm"
-    ];
+    tags = [ "service:ai:llm" ];
 
     nixos =
       {
@@ -15,41 +12,50 @@
       let
         cfg = config.hdwlinux.services.ninfer;
         package = pkgs.hdwlinux.ninfer;
-        model = config.hdwlinux.ai.llm.models."Qwen4-35B-A3B-NInfer";
-        modelFile = (lib.findFirst (file: file.role == "model") (lib.head model.paths) model.paths).path;
-        modelSettings = model.settings.ninfer or { };
+        toml = import ../../../lib/toml.nix { inherit lib; };
 
-        # shortcut: renders scalar key/value tables only; nested tables would need a real TOML serializer.
-        renderTomlValue =
-          value:
-          if builtins.isBool value then
-            (if value then "true" else "false")
-          else if builtins.isString value then
-            "\"${value}\""
+        ninferModels = lib.filterAttrs (
+          _: model: lib.elem "ninfer" model.backends
+        ) config.hdwlinux.ai.llm.models;
+        ninferModelNames = builtins.attrNames ninferModels;
+        directMode = config.hdwlinux.ai.llm.router == "direct";
+
+        # ninfer-serve keeps one resident model, so direct mode serves exactly
+        # one. Zero models means no service; the router has no such limit and
+        # turns this service off anyway.
+        servedAttr =
+          if !directMode || ninferModelNames == [ ] then
+            null
+          else if builtins.length ninferModelNames > 1 then
+            throw "hdwlinux.services.ninfer: ninfer-serve loads one resident model, but ${builtins.toString ninferModelNames} are configured with the ninfer backend"
           else
-            toString value;
+            lib.head ninferModelNames;
 
-        renderTomlTable =
-          name: entries:
-          "[${name}]\n"
-          + lib.concatStringsSep "\n" (
-            lib.mapAttrsToList (key: value: "${key} = ${renderTomlValue value}") entries
-          );
+        servedModel = if servedAttr == null then null else config.hdwlinux.ai.llm.models.${servedAttr};
+        modelSettings = if servedModel == null then { } else servedModel.settings.ninfer or { };
 
-        serverConfig = pkgs.writeText "ninfer.toml" (
-          lib.concatStringsSep "\n\n" [
-            (renderTomlTable "model" ({ path = modelFile; } // (modelSettings.model or { })))
-            (renderTomlTable "engine" (modelSettings.engine or { }))
-            (renderTomlTable "speculative" (modelSettings.speculative or { }))
-            (renderTomlTable "vision" (modelSettings.vision or { }))
-            (renderTomlTable "server" {
-              inherit (cfg) host;
-              inherit (cfg) port;
-              # Public API alias; empty would fall back to the artifact metadata.
-              model_id = model.name;
-            })
-          ]
-        );
+        serverConfig =
+          if servedModel == null then
+            null
+          else
+            let
+              modelFile =
+                (lib.findFirst (file: file.role == "model") (lib.head servedModel.paths) servedModel.paths).path;
+            in
+            pkgs.writeText "ninfer.toml" (
+              lib.concatStringsSep "\n\n" [
+                (toml.renderTomlTable "model" ({ path = modelFile; } // (modelSettings.model or { })))
+                (toml.renderTomlTable "engine" (modelSettings.engine or { }))
+                (toml.renderTomlTable "speculative" (modelSettings.speculative or { }))
+                (toml.renderTomlTable "vision" (modelSettings.vision or { }))
+                (toml.renderTomlTable "server" {
+                  inherit (cfg) host;
+                  inherit (cfg) port;
+                  # Public API alias; empty would fall back to the artifact metadata.
+                  model_id = servedModel.name;
+                })
+              ]
+            );
       in
       {
         options.hdwlinux.services.ninfer = {
@@ -66,9 +72,14 @@
           };
         };
 
-        config = {
+        config = lib.mkIf (servedModel != null) {
           environment.systemPackages = [ package ];
 
+          # The service runs as its own system user rather than a login
+          # account: the inference server needs no home, no linger, and no
+          # access beyond the model files it reads from the world-readable Nix
+          # store. The `video` group is the standard GPU access grant; the user
+          # must not be nix-trusted.
           users.users.ninfer = {
             isSystemUser = true;
             group = "ninfer";
@@ -82,7 +93,7 @@
           networking.firewall.allowedTCPPorts = [ cfg.port ];
 
           systemd.services.ninfer = {
-            description = "NInfer Qwen4 inference server";
+            description = "NInfer inference server";
             after = [ "network.target" ];
             wantedBy = [ "multi-user.target" ];
             serviceConfig = {

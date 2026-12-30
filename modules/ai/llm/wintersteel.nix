@@ -1,47 +1,8 @@
-let
-  qwen4Files = [
-    {
-      type = "huggingface";
-      role = "model";
-      repo = "ggml-org/Qwen4-35B-A3B-GGUF";
-      name = "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf";
-      sha256 = "3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c";
-    }
-    {
-      type = "huggingface";
-      role = "model";
-      repo = "ggml-org/Qwen4-35B-A3B-GGUF";
-      name = "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf";
-      sha256 = "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634";
-    }
-    {
-      type = "huggingface";
-      role = "model";
-      repo = "ggml-org/Qwen4-35B-A3B-GGUF";
-      name = "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf";
-      sha256 = "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7";
-    }
-    {
-      type = "huggingface";
-      role = "mmproj";
-      repo = "ggml-org/Qwen4-35B-A3B-GGUF";
-      name = "mmproj-Qwen4-35B-A3B-Q8_0.gguf";
-      sha256 = "a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491";
-    }
-  ];
-  qwen4MtpFile = {
-    type = "huggingface";
-    role = "draft";
-    repo = "ggml-org/Qwen4-35B-A3B-GGUF";
-    name = "mtp-Qwen4-35B-A3B-Q4_0.gguf";
-    sha256 = "65db70f620a446b38b027c5e74ae6414b4a082b0fb357fc2d92cdd245f1256e5";
-  };
-in
 {
   config.substrate.modules.ai.llm.wintersteel = {
     tags = [
       "host:wintersteel"
-      "service:ai:llm:models"
+      "service:ai:llm"
     ];
 
     nixos = {
@@ -91,62 +52,32 @@ in
           ];
         };
 
-        # Listed for reference only; no backend references it, so it is not downloaded.
-        "Qwen4-35B-A3B-Q4_K_M-MTP" = {
-          type = "gguf";
-          backends = [ ];
-          files = qwen4Files ++ [ qwen4MtpFile ];
-        };
-
-        # Vision/video: the mmproj carries clip.vision.projector_type =
-        # muse-glimmer-1.5, handled by upstream mtmd (llama.cpp PR #35153,
-        # carried by the pinned b13559 tag). The INT4 Q4_K_M projector is the
-        # exact conversion of Meta's INT4 vision weights, pairing with the
-        # INT4-QAT-derived text model; switch to the BF16 mmproj only if
-        # vision quality disappoints.
-        # No categories or priority yet, so alias routing keeps preferring
-        # qwen4-35B-A3B; call Glimmer by its model id until we decide its role.
-        "Muse-Glimmer-1.5-30B-UD-Q4_K_XL" = {
-          type = "gguf";
-          backends = [ "llama-cpp" ];
-          settings.llama-cpp = {
-            ctx-size = 131072;
-            flash-attn = true;
-            fit = "off";
-            jinja = true;
-            load-mode = "none";
-            mmproj-offload = true;
-            n-gpu-layers = "all";
-            parallel = 1;
-            # Meta's recommended sampling; the server defaults are temp 0.80, top-k 40.
-            temp = 1.0;
-            top-k = 64;
-            # DFlash-2 block-diffusion drafter: Meta measured shorter drafts as
-            # slower than the 16-token block, so keep n-max at 15.
-            spec-type = "draft-dflash2";
-            spec-draft-n-max = 15;
+        # Basalt serves Meta's NVFP4 release bit for bit — text weights, vision
+        # tower, and the DFlash 2 drafter bundled in one 17.98 GiB pack — with
+        # on-demand load/unload and up to 64 concurrent slots under llama-swap.
+        # Nothing downloads this pack until the llama-swap service builds.
+        "Muse-Glimmer-1.5-30B-NVFP4-Basalt" = {
+          # The ID clients address through the gateway; Basalt presents the
+          # pack's own name, so llama-swap forwards whatever the client asked.
+          name = "muse-glimmer-1.5-30b";
+          type = "basalt";
+          backends = [ "basalt" ];
+          settings.basalt = {
+            # int8 KV over nvfp4 to preserve the pack's fidelity (the engine
+            # docs' recommendation).
+            kv = "int8";
+            max-context = 131072;
+            spec = 16;
+            vision = "dynamic";
           };
           files = [
             {
               type = "huggingface";
-              role = "model";
-              repo = "unsloth/Muse-Glimmer-1.5-30B-GGUF";
-              name = "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf";
-              sha256 = "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa";
-            }
-            {
-              type = "huggingface";
-              role = "mmproj";
-              repo = "unsloth/Muse-Glimmer-1.5-30B-GGUF";
-              name = "mmproj-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
-              sha256 = "117d56155de6e58119cc05d29ec1a7a9870c27430ec519648c3323bd3179a629";
-            }
-            {
-              type = "huggingface";
-              role = "draft";
-              repo = "unsloth/Muse-Glimmer-1.5-30B-GGUF";
-              name = "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
-              sha256 = "06617fd223cfaaa9ced6eb06d926a63e28b91f3ddfe9601de39933203f0e4be9";
+              repo = "jesdga/Muse-Glimmer-1.5-Basalt";
+              name = "Muse-Glimmer-1.5-30B-NVFP4.basalt";
+              # Git LFS object hash of the pack content, as served by the
+              # resolve URL.
+              sha256 = "81e22de281e86879333edc91f5a0b1c9e0bbd98c58f9a6da013921260cab385e";
             }
           ];
         };

@@ -1,8 +1,9 @@
 {
   config.substrate.modules.ai.clients.models.fermion = {
-    # The fermion server binds to localhost wherever it runs, so the client
-    # provider belongs to exactly those hosts (blackflame today).
-    tags = [ "service:ai:fermion" ];
+    # The fermion server binds to localhost on the hosts that run it, and the
+    # homeManager class cannot read the nixos service options, so the provider
+    # is scoped by host tag instead of deriving from the registry.
+    tags = [ "host:blackflame" ];
 
     homeManager.hdwlinux.ai.clients.models.providers.fermion = {
       # Keep in sync with the service side: the port is

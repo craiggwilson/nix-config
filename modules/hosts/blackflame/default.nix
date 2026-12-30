@@ -38,7 +38,7 @@ in
       "role:audio-production"
       "role:video-production"
       "role:workstation"
-      "service:ai:fermion"
+      "service:ai:llm"
     ];
   };
 

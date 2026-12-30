@@ -33,6 +33,16 @@
     version = "1.3.1";
   };
 
+  # Basalt's linux-arm64 release archive: the engine binary is prebuilt for
+  # sm_121 (DGX Spark / GB10). The archive ships no Python environment for the
+  # server; packages/basalt.nix builds one with Nix and stages it where
+  # `basalt serve` looks.
+  basalt = {
+    url = "https://github.com/jesdga95/basalt/releases/download/v0.12.0/basalt-v0.12.0-linux-arm64.tar.gz";
+    hash = "sha256-kKRfscJCxenNwf/laM2rELzAWgjZJQGssCC1P+U0EOQ=";
+    version = "0.12.0";
+  };
+
   cast-helper = {
     owner = "Conava";
     repo = "dux-cast";

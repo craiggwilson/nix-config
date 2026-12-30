@@ -466,11 +466,8 @@
           "role:workstation"
 
           # Service tags
-          { "service:ai:fermion" = [ "service:ai:models" ]; }
           "service:ai:image-generation"
-          { "service:ai:llm" = [ "service:ai:models" ]; }
-          "service:ai:llm:models"
-          "service:ai:models"
+          "service:ai:llm"
           "service:auto-upgrade"
           "service:cloudflare-warp"
           "service:gaming-streaming"

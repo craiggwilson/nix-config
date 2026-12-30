@@ -2,7 +2,7 @@
   config.substrate.modules.ai.llm.blackflame = {
     tags = [
       "host:blackflame"
-      "service:ai:fermion"
+      "service:ai:llm"
     ];
 
     nixos = {

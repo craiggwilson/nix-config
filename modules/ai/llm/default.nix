@@ -4,7 +4,7 @@ let
 in
 {
   config.substrate.modules.ai.llm = {
-    tags = [ "service:ai:models" ];
+    tags = [ "service:ai:llm" ];
 
     nixos =
       {
@@ -48,11 +48,12 @@ in
                       default = name;
                     };
                     type = lib.mkOption {
-                      description = "Artifact format and loader family: GGUF for llama.cpp, .ninfer for NInfer, or Fermion's packed .weights for the fermion runtime.";
+                      description = "Artifact format and loader family: GGUF for llama.cpp, .ninfer for NInfer, Fermion's packed .weights for the fermion runtime, or a .basalt pack for Basalt.";
                       type = lib.types.enum [
                         "gguf"
                         "ninfer"
                         "fermion"
+                        "basalt"
                       ];
                     };
                     backends = lib.mkOption {
@@ -62,6 +63,7 @@ in
                           "llama-cpp"
                           "ninfer"
                           "fermion"
+                          "basalt"
                         ]
                       );
                       default = [ "llama-cpp" ];
@@ -95,6 +97,21 @@ in
               )
             );
             default = { };
+          };
+
+          router = lib.mkOption {
+            description = ''
+              How served models reach clients: "direct" runs one service per
+              engine (the llama-cpp models router, ninfer-serve, fermion);
+              "llama-swap" hands the engines llama-swap manages (llama-cpp,
+              ninfer, basalt) to a single on-demand router. Fermion is not
+              router-managed and always runs directly.
+            '';
+            type = lib.types.enum [
+              "direct"
+              "llama-swap"
+            ];
+            default = "direct";
           };
         };
       };
