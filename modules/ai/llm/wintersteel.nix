@@ -89,7 +89,7 @@
             batch-size = 8192;
             embedding = true;
             fit = "off";
-            flash-attn = true;
+            flash-attn = "on";
             kv-unified-per-slot = 8192;
             load-mode = "none";
             n-gpu-layers = "all";
@@ -116,7 +116,7 @@
             batch-size = 8192;
             embedding = true;
             fit = "off";
-            flash-attn = true;
+            flash-attn = "on";
             kv-unified-per-slot = 8192;
             load-mode = "none";
             n-gpu-layers = "all";

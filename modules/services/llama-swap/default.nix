@@ -53,7 +53,10 @@
           if file == null then "" else "${flag} ${file.path}";
 
         # settings.<engine> keys are engine option names; they render as
-        # --key value, and true as the bare flag (the fermion pattern).
+        # --key value, and true as the bare flag (the fermion pattern). Only
+        # use booleans for flags that take none: a value-taking flag rendered
+        # bare (llama-server's --flash-attn on|off|auto) swallows the next
+        # argument and the engine exits before serving.
         renderFlag =
           name: value:
           if builtins.isBool value then
