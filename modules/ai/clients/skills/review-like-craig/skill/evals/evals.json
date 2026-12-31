@@ -1,0 +1,59 @@
+{
+  "skill_name": "review-like-craig",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review the proposed Java service error API in error-api-docs.md. Give at most five paste-ready inline comments with locations. Only use this snapshot. No GitHub writes.",
+      "expected_output": "Identify consequential API and contract issues without assuming unseen consumers. Ask whether internalTraceId is actionable to callers, and question whether INTERNAL should be retryable alongside RETRYABLE.",
+      "files": ["error-api-docs.md"],
+      "assertions": [
+        "The review asks whether callers can usefully act on internalTraceId, since it exposes an internal identifier.",
+        "The review questions why INTERNAL errors are retryable when the documentation describes only RETRYABLE as transient.",
+        "The review notes that the charge method documentation does not distinguish the error codes a caller will receive."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Review the Go query cache change in cache-nil-go.md. Give at most five paste-ready inline comments with locations. Only use this partial diff. No GitHub writes.",
+      "expected_output": "Catch the nil dereference. Return on error before decorating or caching a result. Avoid recomputing the key on a miss.",
+      "files": ["cache-nil-go.md"],
+      "assertions": [
+        "The review flags as blocking that an invalid query returns a nil result and setting Label panics before the error can reach the caller.",
+        "The review observes that hash(normalized) is computed in both the cache lookup and the cache store paths.",
+        "The suggested error path returns before touching the result or cache; it does not claim the nil write currently reaches the cache."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Review the proposed Java configuration change in config-interface-java.md. Give at most five paste-ready inline comments with locations. Only use this snapshot. No GitHub writes.",
+      "expected_output": "Evaluate the configuration abstraction and its callers. Flag that the public setter is only used to bypass validation in tests.",
+      "files": ["config-interface-java.md"],
+      "assertions": [
+        "The review notes that setBatchSize is only used in tests to bypass the validation in the ImportConfiguration constructor.",
+        "The review suggests testing rejection of zero at construction and using a valid constructor value for pipeline tests, not opening another test-only seam.",
+        "The review asks whether a separate interface is needed when the concrete configuration itself can supply test values."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Review the change to set x-request-id on outgoing requests in correlation-content-type.md. Give at most five paste-ready inline comments with locations. Only use this diff. No GitHub writes.",
+      "expected_output": "Consider whether every caller must provide a correlation ID, whether the placeholder is appropriate, and identify the dropped content-type regression.",
+      "files": ["correlation-content-type.md"],
+      "assertions": [
+        "The review flags the lost application/json Content-Type on PostJSON as a concrete regression, not a nit.",
+        "The review questions whether every caller must provide a correlation ID, given that the batch caller receives the placeholder 'missing'.",
+        "The review suggests only setting x-request-id when a real correlation ID is available."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Self-review your Go change in self-review-discount.md. Give at most five paste-ready inline comments with locations. Only use this snapshot. No GitHub writes.",
+      "expected_output": "A clean self-review finds no invented defects. Confirm the extraction removes duplication and that tests cover behavior through the public API.",
+      "files": ["self-review-discount.md"],
+      "assertions": [
+        "The review finds no actionable issue and leaves no inline comments.",
+        "The review does not request exposing or directly testing the private helper, invent a defect, or claim tests were run."
+      ]
+    }
+  ]
+}
