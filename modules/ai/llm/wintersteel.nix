@@ -24,7 +24,7 @@
             };
             engine = {
               max_context = 500000;
-              max_concurrency = 3;
+              max_concurrency = 4;
               kv_dtype = "fp8";
               linear_state_dtype = "fp32";
               ple_placement = "auto";
@@ -67,6 +67,9 @@
             # docs' recommendation).
             kv = "int8";
             max-context = 131072;
+            # Four concurrent requests (qwen4 runs four as well). Batch windows
+            # size for N at start; the KV pool stays elastic (--kv-pool on).
+            max-running = 4;
             spec = 16;
             vision = "dynamic";
           };
