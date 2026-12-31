@@ -54,6 +54,13 @@ in
         # Synology gateway.
         hdwlinux.ai.llm.router = "llama-swap";
         hdwlinux.services.llama-swap.host = "0.0.0.0";
+        # Basalt's DNS-rebinding protection rejects forwarded Host headers it
+        # does not recognise; name the ways clients reach the router. If
+        # wintersteel ever rejoins the tailnet, add its tailnet name/IP here.
+        hdwlinux.services.llama-swap.basaltAllowedHosts = [
+          "wintersteel.raeford.wilsonfamilyhq.com"
+          "192.168.100.51"
+        ];
         services.openssh.settings.PermitRootLogin = "no";
         system.stateVersion = "26.05";
       };

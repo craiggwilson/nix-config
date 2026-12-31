@@ -144,7 +144,7 @@
             inherit name;
             cmd = "${pkgs.hdwlinux.basalt}/bin/basalt serve ${rolePath model "model"} --host 127.0.0.1 --port \${PORT} --health-loading 503 ${
               renderFlags (model.settings.basalt or { })
-            }";
+            } ${lib.concatMapStringsSep " " (host: "--allowed-host ${host}") cfg.basaltAllowedHosts}";
           };
 
         entryFor =
@@ -251,6 +251,20 @@
             default = [ ];
           };
 
+          basaltAllowedHosts = lib.mkOption {
+            description = ''
+              Host names Basalt's DNS-rebinding protection will also answer.
+              llama-swap forwards the client's Host header to the engine, and
+              Basalt binds to loopback, where it answers only loopback names
+              by default — a request through the gateway (Host: the hostname
+              clients use) would otherwise get a 403. List every non-loopback
+              name a client legitimately reaches llama-swap by (gateway
+              baseUrl host, LAN IPs; add tailnet names if it ever gets them).
+            '';
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+          };
+
           configText = lib.mkOption {
             description = "The generated llama-swap config, for inspection.";
             type = lib.types.str;
@@ -274,6 +288,16 @@
                 lib.attrValues models
               );
               message = "hdwlinux.services.llama-swap: a model may list at most one of ${builtins.toString engines} as a backend";
+            }
+            {
+              # Basalt answers only loopback Host names by default, and
+              # llama-swap forwards the client's Host header — a non-loopback
+              # deployment without an allowlist 403s every gateway request.
+              assertion =
+                cfg.host == "127.0.0.1"
+                || cfg.basaltAllowedHosts != [ ]
+                || lib.all (model: !(lib.elem "basalt" model.backends)) (lib.attrValues models);
+              message = "hdwlinux.services.llama-swap: basalt models are served but the router is reachable beyond loopback; list the client-facing Host names in basaltAllowedHosts or Basalt's DNS-rebinding protection will reject them";
             }
           ];
 
