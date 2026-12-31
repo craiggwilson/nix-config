@@ -1,0 +1,91 @@
+param(
+    [string]$ConfigDir = "",
+    [switch]$SkipLogin
+)
+$ErrorActionPreference = 'Stop'
+
+# Adds only the agentgateway + Keycloak wiring to OpenCode's global config.
+# Everything else in opencode.json is left alone, and re-running is safe:
+# our plugin entries are replaced, never duplicated.
+
+if (-not $ConfigDir) {
+    if ($env:XDG_CONFIG_HOME) {
+        $ConfigDir = Join-Path $env:XDG_CONFIG_HOME 'opencode'
+    } else {
+        $ConfigDir = Join-Path $HOME '.config\opencode'
+    }
+}
+$pluginDir = Join-Path $ConfigDir 'plugins\agentgateway-discovery'
+$target = Join-Path $ConfigDir 'opencode.json'
+
+New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null
+Copy-Item (Join-Path $PSScriptRoot 'plugins\agentgateway-discovery\*') $pluginDir -Recurse -Force
+
+# Fragments generated from the same sources as the Linux config.
+$keycloakPlugin = @'
+@keycloakPlugin@
+'@ | ConvertFrom-Json
+$discoveryPlugin = @'
+@discoveryPlugin@
+'@ | ConvertFrom-Json
+$agentgatewayProvider = @'
+@agentgatewayProvider@
+'@ | ConvertFrom-Json
+
+# Load the existing config as an ordered map, preserving its other keys.
+$config = [ordered]@{}
+if (Test-Path $target) {
+    $raw = Get-Content -Raw $target
+    if (-not [string]::IsNullOrWhiteSpace($raw)) {
+        try {
+            $parsed = ConvertFrom-Json $raw
+            foreach ($prop in $parsed.PSObject.Properties) {
+                $config[$prop.Name] = $prop.Value
+            }
+        } catch {
+            $backup = "$target.bak-$(Get-Date -Format yyyyMMdd-HHmmss)"
+            Copy-Item $target $backup
+            Write-Warning "Existing opencode.json was not valid JSON; backed it up to $backup and started fresh."
+        }
+    }
+}
+
+# Providers: keep any that are already there, add/replace only ours.
+$providers = [ordered]@{}
+if ($config.Contains('providers') -and $null -ne $config['providers']) {
+    foreach ($prop in $config['providers'].PSObject.Properties) {
+        $providers[$prop.Name] = $prop.Value
+    }
+}
+$providers['agentgateway'] = $agentgatewayProvider
+$config['providers'] = $providers
+
+# Plugins: drop our previous entries (by package), keep everything else.
+$kept = @()
+if ($config.Contains('plugins') -and $null -ne $config['plugins']) {
+    foreach ($entry in @($config['plugins'])) {
+        $isOurs = $entry -is [PSCustomObject] -and
+            $entry.PSObject.Properties['package'] -and
+            ($entry.package -match '^opencode-keycloak-auth' -or
+             $entry.package -match '^\./?plugins/agentgateway-discovery$')
+        if (-not $isOurs) { $kept += $entry }
+    }
+}
+$config['plugins'] = @($kept) + @($keycloakPlugin, $discoveryPlugin)
+
+# Default model only when the user has not chosen one already.
+if (-not $config.Contains('model') -or [string]::IsNullOrWhiteSpace([string]$config['model'])) {
+    $config['model'] = '@defaultModel@'
+}
+
+$config | ConvertTo-Json -Depth 10 | Set-Content -Path $target -Encoding UTF8
+Write-Host "Updated $target (other settings preserved)."
+
+if (-not $SkipLogin) {
+    if (Get-Command opencode -ErrorAction SilentlyContinue) {
+        Read-Host "Press Enter to sign in with Keycloak" | Out-Null
+        opencode auth login @providerId@
+    } else {
+        Write-Warning "opencode was not found on PATH. Install OpenCode first, then run: opencode auth login @providerId@"
+    }
+}

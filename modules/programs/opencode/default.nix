@@ -292,15 +292,9 @@
         programs.opencode.settings.plugins = [
           {
             package = "${pkgs.hdwlinux.opencode-keycloak-auth}/lib/node_modules/opencode-keycloak-auth";
-            options = {
-              callbackPort = 52818;
-              clientId = "opencode";
-              issuer = "https://auth.wilsonfamilyhq.com/realms/wilsonfamilyhq.com";
-              offlineAccess = true;
-              providerId = "wilsonfamilyhq";
-              redirectPath = "/callback";
-              scopes = "openid profile email offline_access";
-            };
+            # Options live in lib/opencode-keycloak.nix so the Windows
+            # bundle (packages/opencode-windows.nix) uses the same ones.
+            options = import ../../../lib/opencode-keycloak.nix;
           }
         ];
       };
