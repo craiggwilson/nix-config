@@ -170,7 +170,13 @@
           )
         );
 
-        swapMembers = lib.filter (key: !(lib.elem key residentMembers)) servedNames;
+        retrievalMembers = lib.filter (key: lib.elem key servedNames) (
+          lib.filter (key: !(lib.elem key residentMembers)) cfg.retrievalModels
+        );
+
+        swapMembers = lib.filter (
+          key: !(lib.elem key residentMembers) && !(lib.elem key retrievalMembers)
+        ) servedNames;
 
         yamlMembers =
           members:
@@ -196,9 +202,27 @@
             "          exclusive: false"
             "          persistent: true"
             (yamlMembers residentMembers)
+          ]
+          ++ (
+            if retrievalMembers == [ ] then
+              [ ]
+            else
+              [
+                # swap:false keeps the members loaded together (loading one
+                # never evicts another); exclusive:true evicts them as a unit
+                # when a chat model loads, and vice versa. persistent must
+                # stay false or exclusive targets would leave them alone.
+                "        retrieval:"
+                "          swap: false"
+                "          exclusive: true"
+                "          persistent: false"
+                (yamlMembers retrievalMembers)
+              ]
+          )
+          ++ [
             "        chat:"
             "          swap: true"
-            "          exclusive: false"
+            "          exclusive: true"
             (yamlMembers swapMembers)
             ""
           ]
@@ -247,6 +271,12 @@
 
           residentModels = lib.mkOption {
             description = "Model IDs (an ai.llm model's name) that never swap out. ninfer-backend models are resident automatically.";
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+          };
+
+          retrievalModels = lib.mkOption {
+            description = "Model IDs that load together in one swap:false group and swap out as a unit when an exclusive group (chat) loads; loading one never evicts another, and vice versa. For small, always-paired workloads — e.g. Hindsight's embedding + reranker, which are used together on every retain/recall.";
             type = lib.types.listOf lib.types.str;
             default = [ ];
           };
