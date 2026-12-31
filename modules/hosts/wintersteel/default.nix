@@ -61,6 +61,10 @@ in
           "wintersteel.raeford.wilsonfamilyhq.com"
           "192.168.100.51"
         ];
+        # Keep the coding/orchestration model warm alongside resident qwen4
+        # (measured: qwen4 61 Gi + muse 21 Gi + OS ~2.5 Gi of 121.6 Gi; the
+        # swap group's single slot then rotates gemma/embedding/reranker/LFM3).
+        hdwlinux.services.llama-swap.residentModels = [ "muse-glimmer-1.5-30b" ];
         services.openssh.settings.PermitRootLogin = "no";
         system.stateVersion = "26.05";
       };
