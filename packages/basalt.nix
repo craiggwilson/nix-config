@@ -56,7 +56,9 @@
         # its install root as the directory above bin/, so keep that shape and
         # stage the Python environment inside it.
         install -d "$out/libexec/basalt"
-        cp -a basalt-*/. "$out/libexec/basalt/"
+        # unpackPhase cd's into the archive's single top-level directory, so
+        # the contents are the CWD; a basalt-* glob would match nothing there.
+        cp -a . "$out/libexec/basalt/"
         rm -rf "$out/libexec/basalt/docs"
         install -d "$out/libexec/basalt/.venv/bin"
         ln -s ${python}/bin/python "$out/libexec/basalt/.venv/bin/python"
