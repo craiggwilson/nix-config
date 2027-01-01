@@ -6,11 +6,13 @@
       "https://vicinae.cachix.org"
       "https://mihakrumpestar.cachix.org"
       "https://noctalia.cachix.org"
+      "https://nix-cache.duxlabs.dev"
     ];
     extra-trusted-public-keys = [
       "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
       "mihakrumpestar.cachix.org-1:7mKgpsk+9+iJcaT5DwvUtMxlJS+1GH/dlYhzoFkefJg="
       "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
+      "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0="
     ];
   };
 
@@ -52,6 +54,11 @@
 
     dux-calendar = {
       url = "github:duxlabs-dev/dux-calendar";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    dux-files = {
+      url = "github:duxlabs-dev/dux-files/v2.2.2";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -194,6 +201,7 @@
 
         homeManager.modules = [
           inputs.dux-calendar.homeModules.default
+          inputs.dux-files.homeModules.dux-files
           inputs.dux-shell.homeModules.default
           inputs.noctalia.homeModules.default
           inputs.vicinae.homeManagerModules.default

@@ -31,6 +31,7 @@ in
             "gtk"
             "wlr"
           ];
+          "org.freedesktop.impl.portal.FileChooser" = [ "dfiles" ];
           "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
         };
         xdgOpenUsePortal = true;
@@ -287,7 +288,7 @@ in
               { name = "ghostty-opacity", match = { class = "^(com.mitchellh.ghostty)$" }, opacity = "0.95 0.85" },
               { name = "firefox-opacity", match = { class = "^(firefox)$" }, opacity = "0.95 0.85" },
               { name = "jetbrains-opacity", match = { class = "^(jetbrains)$" }, opacity = "0.95 0.85" },
-              { name = "nautilus-opacity", match = { class = "^(org.gnome.Nautilus)$" }, opacity = "0.95 0.85" },
+              { name = "dfiles-opacity", match = { class = "^(dev.duxlabs.files)$" }, opacity = "0.95 0.85" },
               { name = "slack-opacity", match = { class = "^(Slack)$" }, opacity = "0.95 0.85" },
               { name = "spotify-opacity", match = { class = "^(spotify)$" }, opacity = "0.95 0.85" },
               { name = "steam-opacity", match = { class = "^(steam)$" }, opacity = "0.95 0.85" },

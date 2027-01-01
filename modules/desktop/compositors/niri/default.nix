@@ -132,6 +132,7 @@
               "gnome"
               "gtk"
             ];
+            "org.freedesktop.impl.portal.FileChooser" = [ "dfiles" ];
             # Route screen sharing to gnome portal for window selection support
             "org.freedesktop.impl.portal.ScreenCast" = [ "gnome" ];
             "org.freedesktop.impl.portal.RemoteDesktop" = [ "gnome" ];

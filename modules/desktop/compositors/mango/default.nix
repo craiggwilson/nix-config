@@ -53,6 +53,7 @@
           # gnome-keyring Secret backend the other compositors use.
           config.mango = {
             default = [ "gtk" ];
+            "org.freedesktop.impl.portal.FileChooser" = [ "dfiles" ];
             "org.freedesktop.impl.portal.ScreenCast" = [ "wlr" ];
             "org.freedesktop.impl.portal.Screenshot" = [ "wlr" ];
             "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
@@ -295,7 +296,7 @@
           "^com.mitchellh.ghostty$"
           "^firefox$"
           "^jetbrains$"
-          "^org.gnome.Nautilus$"
+          "^dev.duxlabs.files$"
           "^(Slack|slack)$"
           "^spotify$"
           "^steam$"
