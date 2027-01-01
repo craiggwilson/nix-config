@@ -255,11 +255,11 @@
                 fingers = toString gesture.fingers;
               in
               if gesture.action == "workspaceSwitch" && gesture.direction == "vertical" then
-                # Up = previous tag, down = next tag, matching the wheel
-                # convention (focusWorkspaceDown = next); flip if it feels wrong.
+                # Inverted vs the wheel convention: up = next tag, down =
+                # previous, so the swipe follows the finger (niri/hyprland).
                 ''
-                  gesturebind=none,up,${fingers},viewtoleft
-                  gesturebind=none,down,${fingers},viewtoright''
+                  gesturebind=none,up,${fingers},viewtoright
+                  gesturebind=none,down,${fingers},viewtoleft''
               else if gesture.action == "columnMovement" && gesture.direction == "horizontal" then
                 ''
                   gesturebind=none,left,${fingers},focusdir,left
