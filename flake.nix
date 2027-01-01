@@ -1,21 +1,6 @@
 {
   description = "HDW Linux";
 
-  nixConfig = {
-    extra-substituters = [
-      "https://vicinae.cachix.org"
-      "https://mihakrumpestar.cachix.org"
-      "https://noctalia.cachix.org"
-      "https://nix-cache.duxlabs.dev"
-    ];
-    extra-trusted-public-keys = [
-      "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
-      "mihakrumpestar.cachix.org-1:7mKgpsk+9+iJcaT5DwvUtMxlJS+1GH/dlYhzoFkefJg="
-      "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
-      "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0="
-    ];
-  };
-
   inputs = {
     # Personal projects. Fetched the same way on every machine; update the lock
     # with `nix flake update <input>` after pushing to the remote.

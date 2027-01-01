@@ -22,9 +22,16 @@
           };
 
           extra-substituters = lib.mkOption {
-            description = "Extra substituters to configure (name -> public key).";
+            description = "Extra substituters to configure (URL -> public key).";
             type = lib.types.attrsOf lib.types.str;
-            default = { };
+            # In nix.settings (trusted system config), not flake nixConfig:
+            # the latter prompts untrusted clients on every panix deploy.
+            default = {
+              "https://vicinae.cachix.org" = "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc=";
+              "https://mihakrumpestar.cachix.org" = "mihakrumpestar.cachix.org-1:7mKgpsk+9+iJcaT5DwvUtMxlJS+1GH/dlYhzoFkefJg=";
+              "https://noctalia.cachix.org" = "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4=";
+              "https://nix-cache.duxlabs.dev" = "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0=";
+            };
           };
         };
 
