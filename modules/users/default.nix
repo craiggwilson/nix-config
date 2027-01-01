@@ -45,7 +45,14 @@ in
             username = lib.mkDefault config.hdwlinux.user.name;
             homeDirectory = lib.mkDefault config.hdwlinux.user.homeDirectory;
             file.".ssh/id_rsa.pub".text = config.hdwlinux.user.publicKey;
-            sessionPath = [ "$HOME/.local/bin" ];
+            # /run/wrappers/bin first: non-login shells (e.g. herdr-app panes)
+            # never source the set-environment script that prepends it, so
+            # sudo would resolve to the non-setuid store binary instead of
+            # the setuid wrapper.
+            sessionPath = [
+              "/run/wrappers/bin"
+              "$HOME/.local/bin"
+            ];
           };
         };
       };
