@@ -156,6 +156,8 @@
             scope = lib.concatStringsSep " " oauth.scopes;
           };
 
+        # Secrets the launcher loads from their materialized files: MCP header
+        # secrets, plus any contributed by plugin submodules.
         mcpSecretLoads = lib.concatMapStringsSep "\n" (
           name:
           let
@@ -165,7 +167,7 @@
             secretName=${lib.escapeShellArg name}
             secretFile=${lib.escapeShellArg secretFile}
             if [[ ! -s "$secretFile" ]]; then
-              printf '%s\n' "opencode: MCP secret file for $secretName is missing or empty; restart secretspec-materialize.service" >&2
+              printf '%s\n' "opencode: secret file for $secretName is missing or empty; restart secretspec-materialize.service" >&2
               exit 1
             fi
             printf -v "$secretName" '%s' "$(<"$secretFile")"
@@ -199,7 +201,9 @@
             # OpenCode uses the shared remote Context7 server; other MCP clients
             # retain the local stdio server.
             (lib.removeAttrs config.hdwlinux.ai.clients.mcpServers [ "context7-mcp" ]);
-        mcpSecretNames = config.hdwlinux.ai.clients.mcpServersSecretNames;
+        mcpSecretNames = lib.unique (
+          config.hdwlinux.ai.clients.mcpServersSecretNames ++ config.hdwlinux.opencode.secretNames
+        );
         opencodePackage =
           if mcpSecretNames == [ ] then
             pkgs.opencode
@@ -207,7 +211,7 @@
             (wrap.package {
               package = pkgs.opencode;
               name = "opencode";
-              # Load materialized MCP secrets from disk so OpenCode does not
+              # Load materialized secrets from disk so OpenCode does not
               # resolve 1Password-backed values on every launch.
               preHook = mcpSecretLoads;
             }).overrideAttrs
@@ -218,15 +222,25 @@
 
       in
       {
+        options.hdwlinux.opencode.secretNames = lib.mkOption {
+          description = ''
+            secretspec entries the OpenCode launcher loads into its environment
+            from their materialized files. Plugin submodules contribute the
+            secrets they need here instead of the launcher naming them.
+          '';
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+        };
+
         # MCP header secrets are materialized once per login and loaded by the
         # OpenCode launcher, rather than resolved by secretspec at each launch.
-        secretspec.entries = lib.genAttrs mcpSecretNames (_: {
+        config.secretspec.entries = lib.genAttrs mcpSecretNames (_: {
           file = { };
         });
         # Keep terminal-only preferences in OpenCode's separate CLI config.
         # Herdr's module adds CLI plugins through the same option, so keep one
         # Home Manager owner for cli.json instead of defining it via xdg.configFile.
-        programs.opencode.cli = {
+        config.programs.opencode.cli = {
           animations = true;
           diffs.wrap = "word";
           session = {
@@ -240,7 +254,7 @@
           theme.name = "opencode";
         };
 
-        xdg.configFile = lib.mkMerge [
+        config.xdg.configFile = lib.mkMerge [
           (lib.mapAttrs' (
             name: command: lib.nameValuePair "opencode/prompts/commands/${name}.md" { source = command.prompt; }
           ) config.hdwlinux.ai.clients.commands)
@@ -252,7 +266,7 @@
           ) config.hdwlinux.ai.clients.agents)
         ];
 
-        programs.opencode = {
+        config.programs.opencode = {
           enable = true;
 
           package = opencodePackage;
@@ -297,6 +311,61 @@
             options = import ../../../lib/opencode-keycloak.nix;
           }
         ];
+      };
+  };
+
+  config.substrate.modules.programs.opencode.hindsight = {
+    tags = [ "profile:ai" ];
+
+    homeManager =
+      { pkgs, ... }:
+      {
+        # The plugin reads HINDSIGHT_API_TOKEN from its environment; the
+        # launcher loads it from the materialized file. The ref lives here
+        # with the plugin; the opencode module adds file = { } centrally.
+        hdwlinux.opencode.secretNames = [ "HINDSIGHT_API_TOKEN" ];
+
+        secretspec.entries.HINDSIGHT_API_TOKEN = {
+          description = "API token for the self-hosted Hindsight memory service.";
+          ref = {
+            vault = "Craig";
+            item = "Hindsight";
+            field = "api_key";
+          };
+        };
+
+        programs.opencode.settings.plugins = [
+          "${pkgs.hdwlinux.hindsight-coding-agents}/lib/node_modules/@vectorize-io/hindsight-coding-agents"
+        ];
+
+        home.file.".hindsight/coding-agent.json".text = builtins.toJSON {
+          apiUrl = "https://hindsight.wilsonfamilyhq.com:8443";
+          apiTokenEnv = "HINDSIGHT_API_TOKEN";
+          autoInject = "recall";
+          bankId = "craig-interactive";
+          defaultBankConfig = {
+            enable_auto_consolidation = false;
+            enable_observations = false;
+          };
+          manageBankConfig = true;
+          autoUpdate = false;
+          pageTriggerType = "manual";
+          recallOptions = {
+            budget = "low";
+            max_tokens = 2000;
+            types = null;
+          };
+          retainMetadata = {
+            repo = "{gitProject}";
+            workspace = "{project}";
+          };
+          retainExtractionMode = "chunks";
+          retainTags = [
+            "project:{gitProject}"
+            "workspace:{project}"
+          ];
+          toolGuideExtra = "This is Craig's shared interactive-coding bank. Use project/workspace tags to distinguish repositories, and prefer matching project context for code-specific decisions. User preferences are shared across projects; verify implementation details against the current repository.";
+        };
       };
   };
 
