@@ -318,7 +318,46 @@
     tags = [ "profile:ai" ];
 
     homeManager =
-      { pkgs, ... }:
+      { config, lib, pkgs, ... }:
+      let
+        home = config.home.homeDirectory;
+        kb = "${home}/Projects/github.com/craiggwilson/kb";
+
+        # Paths assigned to each named bank. mapPathToBank is generated from
+        # this so the configuration reads as bank -> paths.
+        bankPaths = {
+          wilsonfamilyhq = [
+            "${home}/Projects/github.com/craiggwilson/nix-config"
+            "${home}/Projects/github.com/craiggwilson/nix-private"
+            "${home}/Projects/github.com/craiggwilson/substrate"
+            "${home}/Projects/github.com/craiggwilson/homelab"
+          ];
+          craig = [ kb ];
+          # Org roots, not individual repos: mapPathToBank matches on longest
+          # path prefix, so every repo beneath these orgs — including future
+          # clones — routes to the work bank.
+          mongodb = [
+            "${home}/Projects/github.com/10gen"
+            "${home}/Projects/github.com/mongodb"
+            "${home}/Projects/github.com/xgen-cloud"
+            # The work vault: interactive sessions here are MongoDB work too
+            # (the unattended tasks already force mongodb via HINDSIGHT_BANK_ID).
+            "${home}/Projects/github.com/craiggwilson/kb-work"
+          ];
+        };
+
+        mapPathToBank = lib.listToAttrs (
+          lib.concatLists (
+            lib.mapAttrsToList (
+              bank: paths:
+              map (path: {
+                name = path;
+                value = bank;
+              }) paths
+            ) bankPaths
+          )
+        );
+      in
       {
         # The plugin reads HINDSIGHT_API_TOKEN from its environment; the
         # launcher loads it from the materialized file. The ref lives here
@@ -342,7 +381,12 @@
           apiUrl = "https://hindsight.wilsonfamilyhq.com:8443";
           apiTokenEnv = "HINDSIGHT_API_TOKEN";
           autoInject = "recall";
-          bankId = "craig-interactive";
+          # No static bankId: mapPathToBank routes the three named banks, and
+          # everything else gets a per-repo dynamic bank. A static bankId
+          # swallowed all of this into one bank (craig-interactive).
+          dynamicBankId = true;
+          bankIdTemplate = "coding-agent::{gitProject}";
+          inherit mapPathToBank;
           defaultBankConfig = {
             enable_auto_consolidation = false;
             enable_observations = false;
@@ -364,7 +408,27 @@
             "project:{gitProject}"
             "workspace:{project}"
           ];
-          toolGuideExtra = "This is Craig's shared interactive-coding bank. Use project/workspace tags to distinguish repositories, and prefer matching project context for code-specific decisions. User preferences are shared across projects; verify implementation details against the current repository.";
+          banks = {
+            # Non-repo paths fall back to the directory basename, so a
+            # session started in ~ resolves to "coding-agent::craig";
+            # converge that onto the personal bank.
+            "coding-agent::craig" = {
+              bank = "craig";
+            };
+            craig = {
+              retainExtractionMode = "verbose";
+              pages = {
+                "Component map" = false;
+                "Conventions and patterns" = false;
+              };
+              customPages = {
+                "Life dashboard" = {
+                  source_query = "What are Craig's current active projects, recurring commitments, upcoming deadlines, and recent decisions across personal and work life?";
+                };
+              };
+            };
+          };
+          toolGuideExtra = "Banks are routed by working directory: MongoDB org repos and kb-work -> mongodb, kb and ~ -> craig, the homelab repos -> wilsonfamilyhq, everything else -> a per-repo coding-agent::{gitProject} bank. Use project/workspace tags to distinguish repositories, and prefer matching project context for code-specific decisions. User preferences are shared across projects; verify implementation details against the current repository.";
         };
       };
   };
